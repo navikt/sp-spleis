@@ -22,7 +22,7 @@ Har det blitt innført nye kategorier av sakstyper i spleis/Speil siden forrige 
 
 # Hvordan kjøre feriepenger
 1. Skaff deg en liten (virtuell) notatblokk - der kan du notere underveis, det dukker nemlig alltid opp noe rart
-1. Skaler opp [sykepengeperioder](https://github.com/navikt/helse-sparkelapper/commit/08e07c375ceb57f87f9f2d380456b3f9536cb08b)
+1. Skaler opp [sykepengeperioder](https://github.com/navikt/sp-sparkel/commit/08e07c375ceb57f87f9f2d380456b3f9536cb08b)
 1. Skaler opp [databasen til spleis](https://github.com/navikt/sp-spleis/commit/a38fea8749076bc566da3ca837bfbba80d9dabea) og skru på [toggle i spleis](https://github.com/navikt/sp-spleis/commit/9b97446caa7648fb31f017d73733029c8605d62a)
 1. Kjør dry run av jobben før du kjører på ekte. Bruk en ny ArbeidId. Se [starte feriepenger](#starte-feriepenger) for guide.
    1. Nå kommer du til å få en jobb som heter `spleis-migrate-1` som feiler, hvor loggene fra poddene vil inneholde feilmeldingen `Something unusual has occurred` - og det er helt OK 🙆‍

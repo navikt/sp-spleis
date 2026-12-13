@@ -27,7 +27,7 @@ internal class IkkeUtbetaltDagDokumentTypeTest {
                 "AndreYtelserSvangerskapspenger",
                 "AvslåttMeldingTilNavDag",
                 "MeldingTilNavDagUtenforVentetid",
-                // Sendes bare når togglen AVSLAGSDAGERBEHOV er på. Mottakerne følges opp i navikt/sas-issues#107
+                // Sendes bare når togglen AVSLAGSDAGERBEHOV er på. Mottakerne følges opp i navikt/sp-sas-issues#107
                 "Oppholdskrav",
             )
         EventSubscription.Utbetalingsdag.EksternBegrunnelseDTO.entries.forEach { begrunnelse ->
@@ -36,8 +36,8 @@ internal class IkkeUtbetaltDagDokumentTypeTest {
 
 Hvis denne testen brekker bør du vurdere om ${begrunnelse.name} må legges inn i spre-gosys, før du legger inn verdien i denne testen.
 Enum-verdiene brukes her: 
-- spre-gosys https://github.com/navikt/helse-spre/blob/3630001e084497c48c20f2f8b90ccb8b947a77dc/gosys/src/main/kotlin/no/nav/helse/spre/gosys/vedtak/VedtakMessage.kt#L133-L157
-- sporbar: https://github.com/navikt/helse-sporbar/blob/8576fe61e2abb9b2bf7439c6b9c9a62cda6c92b0/src/main/kotlin/no/nav/helse/sporbar/UtbetalingUtbetaltRiver.kt#L197-L216
+- spre-gosys https://github.com/navikt/sp-spre/blob/3630001e084497c48c20f2f8b90ccb8b947a77dc/gosys/src/main/kotlin/no/nav/helse/spre/gosys/vedtak/VedtakMessage.kt#L133-L157
+- sporbar: https://github.com/navikt/sp-sporbar/blob/8576fe61e2abb9b2bf7439c6b9c9a62cda6c92b0/src/main/kotlin/no/nav/helse/sporbar/UtbetalingUtbetaltRiver.kt#L197-L216
 
 """
             }

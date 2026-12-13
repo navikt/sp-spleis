@@ -72,7 +72,7 @@ Finn nyeste versjon av gradle her: https://gradle.org/releases/
 
 ## Testdatabase
 
-Testene bruker `TestDatabase` fra [sykepenger-libs](https://github.com/navikt/sykepenger-libs/tree/main/postgres).
+Testene bruker `TestDatabase` fra [sp-libs](https://github.com/navikt/sp-libs/tree/main/postgres).
 Den starter en Postgres-testcontainer, med mindre `TEST_POSTGRES_JDBC_URL` er satt. Da oppretter den en egen database
 på den serveren i stedet, og testene trenger ikke Docker. Det er nyttig i sandkassen til en kodeagent, som `cplt`.
 

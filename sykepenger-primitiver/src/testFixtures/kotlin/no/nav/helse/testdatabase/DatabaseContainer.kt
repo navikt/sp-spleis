@@ -3,7 +3,7 @@ package no.nav.helse.testdatabase
 import no.nav.sykepenger.libs.postgres.TestDatabase
 
 /**
- * Én delt database per modul, migrert én gang med Flyway. Bruker [TestDatabase] fra sykepenger-libs, som starter en
+ * Én delt database per modul, migrert én gang med Flyway. Bruker [TestDatabase] fra sp-libs, som starter en
  * Postgres-testcontainer, eller oppretter en egen database på serveren i `TEST_POSTGRES_JDBC_URL` når den er satt.
  *
  * Testene bruker unike fødselsnumre (se `nyttFødselsnummer()`) i stedet for å truncate mellom
