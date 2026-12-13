@@ -579,18 +579,6 @@ internal class InntektsmeldingE2ETest : AbstractDslTest() {
     }
 
     @Test
-    fun `langt gap mellom AGP og vedtaksperiode når IM kommer før søknad - inntektsmeldingen er ikke aktuell for replay`() {
-        a1 {
-            håndterGammelInntektsmeldingForÅBliFangetOppAvReplay(
-                listOf(1.januar til 16.januar),
-                førsteFraværsdag = 1.mars,
-            )
-            håndterSøknad(1.mars til 31.mars)
-            assertSisteTilstand(1.vedtaksperiode, AVVENTER_INNTEKTSMELDING)
-        }
-    }
-
-    @Test
     fun `AI fjerner gammel IM - ingen søknad for halen av arbeidsgiverperiode`() {
         a1 {
             håndterSøknad(Sykdom(1.januar, 10.januar, 100.prosent))

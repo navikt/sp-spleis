@@ -1,5 +1,5 @@
 plugins {
-    id("no.nav.sykepenger.kotlin")
+    id("no.nav.sykepenger.gradle-plugins.kotlin")
 }
 
 dependencies {
@@ -17,7 +17,6 @@ dependencies {
     testImplementation(testFixtures(project(":sykepenger-økonomi")))
     testImplementation(testFixtures(project(":sykepenger-utbetaling")))
     testImplementation(libs.jsonassert)
-    testImplementation(libs.spill.av.im.matching)
 
     testImplementation(project(":sykepenger-serde"))
 

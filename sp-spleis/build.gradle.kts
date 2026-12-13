@@ -1,10 +1,9 @@
 plugins {
-    id("no.nav.sykepenger.deployable")
+    id("no.nav.sykepenger.gradle-plugins.deployable")
 }
 
 sykepengerDeployable {
     mainClass = "no.nav.helse.AppKt"
-    imageName = "helse-spleis-spleis"
 }
 
 dependencies {
@@ -19,7 +18,7 @@ dependencies {
     testImplementation(testFixtures(project(":sykepenger-primitiver")))
     testImplementation(libs.tbd.rapids.and.rivers.test)
     testImplementation(libs.json.schema.validator)
-    testImplementation(libs.spill.av.im.matching)
+    testImplementation(libs.inntektsmelding.kontrakt)
     testImplementation(libs.syfokafka)
     testImplementation(libs.mockk)
     testImplementation(libs.jsonassert)

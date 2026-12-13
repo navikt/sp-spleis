@@ -1,6 +1,6 @@
 # Spleis
-![Bygg og deploy app](https://github.com/navikt/helse-spleis/workflows/Bygg%20og%20deploy%20app/badge.svg)
-![Bygg og deploy api](https://github.com/navikt/helse-spleis/workflows/Bygg%20og%20deploy%20api/badge.svg)
+![Bygg og deploy app](https://github.com/navikt/sp-spleis/actions/workflows/main-sp-spleis.yml/badge.svg)
+![Bygg og deploy api](https://github.com/navikt/sp-spleis/actions/workflows/main-api.yml/badge.svg)
 
 ## Hva appen gjør
 
@@ -12,10 +12,12 @@ Spleis lagrer hver person som ett JSON-dokument i en egen Postgres-database, og 
 
 | App | Modul | Hva den gjør |
 |---|---|---|
-| spleis | [sykepenger-mediators](sykepenger-mediators) | Behandler meldingene om personene på rapiden |
-| spleis-api | [sykepenger-api](sykepenger-api) | HTTP-API som gir personbildet til Speil og andre apper |
+| spleis | [sp-spleis](sp-spleis) | Behandler meldingene om personene på rapiden |
+| spleis-api | [api](api) | HTTP-API som gir personbildet til Speil og andre apper |
 | spleis-avstemming, spleis-gc, spleis-migrate | [jobs](jobs/README.md) | Jobber som avstemmer personene hver natt, rydder i databasen, migrerer personer og kjører feriepenger |
-| spleis-opprydding-dev | [sykepenger-opprydding-dev](sykepenger-opprydding-dev/README.md) | Sletter testpersoner i dev |
+| spleis-opprydding-dev | [opprydding-dev](opprydding-dev/README.md) | Sletter testpersoner i dev |
+
+Imagene heter `sp-spleis`, `sp-spleis-api`, `sp-spleis-jobs` og `sp-spleis-opprydding-dev` etter repoet. Nais-applikasjonene heter av historiske grunner `spleis`, `spleis-api`, `spleis-avstemming`, `spleis-gc`, `spleis-migrate` og `spleis-opprydding-dev`.
 
 Selve modellen ligger i [sykepenger-model](sykepenger-model), med reglene for blant annet [utbetaling](sykepenger-utbetaling/README.md), økonomi og [tid og perioder](sykepenger-primitiver/README.md) i egne moduler. Modulene som slutter på `-dto` og `sykepenger-serde` lagrer og henter personene fra databasen.
 
@@ -35,7 +37,7 @@ Repoet eier også Kafka-topicene rapiden, `tbd.subsumsjon.v1` og `tbd.teknisk.v1
 
 ### Dagturnering:
 
-https://github.com/navikt/helse-spleis/blob/main/sykepenger-model/src/main/resources/dagturnering.csv
+https://github.com/navikt/sp-spleis/blob/main/sykepenger-model/src/main/resources/dagturnering.csv
 
 ### Maksdatoberegning
 
@@ -54,7 +56,7 @@ Dette forutsetter at det ikke er noen 26 ukers opphold i sykepengeutbetalinger m
 
 ## Personoppslag
 
-`sykepenger-api` gir personbildet gjennom `POST /api/person`. Typene i svaret ligger i modulen `sykepenger-api-rest`.
+`spleis-api` gir personbildet gjennom `POST /api/person`. Typene i svaret ligger i modulen `sykepenger-api-rest`.
 
 ## Migrere JSON til siste skjema
 

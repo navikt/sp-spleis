@@ -1,6 +1,6 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="Modelltester" type="JUnit" factoryName="JUnit">
-    <module name="sykepenger-spleis.sykepenger-model.test" />
+    <module name="sp-spleis-parent.sykepenger-model.test" />
     <selectedOptions>
       <option name="module.classpath" visible="false" />
     </selectedOptions>

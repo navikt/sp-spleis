@@ -1,6 +1,6 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="Apitester" type="JUnit" factoryName="JUnit">
-    <module name="sykepenger-spleis.sykepenger-api.test" />
+    <module name="sp-spleis-parent.api.test" />
     <selectedOptions>
       <option name="module.classpath" visible="false" />
     </selectedOptions>

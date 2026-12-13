@@ -1,10 +1,9 @@
 plugins {
-    id("no.nav.sykepenger.deployable")
+    id("no.nav.sykepenger.gradle-plugins.deployable")
 }
 
 sykepengerDeployable {
     mainClass = "no.nav.helse.opprydding.AppKt"
-    imageName = "helse-spleis-sykepenger-opprydding-dev"
 }
 
 dependencies {
@@ -14,7 +13,7 @@ dependencies {
     implementation(project(":sykepenger-utbetaling"))
     implementation(libs.tbd.naisful.postgres)
 
-    testImplementation(project(":sykepenger-mediators")) // for å få  tilgang på db/migrations-filene
+    testImplementation(project(":sp-spleis")) // for å få  tilgang på db/migrations-filene
     testImplementation(testFixtures(project(":sykepenger-primitiver")))
     testImplementation(libs.tbd.rapids.and.rivers.test)
     testImplementation(libs.bundles.flyway)

@@ -13,8 +13,6 @@ import no.nav.helse.nyttFødselsnummer
 import no.nav.helse.person.aktivitetslogg.Varselkode
 import no.nav.helse.person.tilstandsmaskin.TilstandType
 import no.nav.helse.serde.spleisJsonMapperBuilder
-import no.nav.helse.spill_av_im.Forespørsel
-import no.nav.helse.spill_av_im.FørsteFraværsdag
 import no.nav.helse.spleis.Behov
 import no.nav.helse.spleis.HendelseMediator
 import no.nav.helse.spleis.MessageMediator
@@ -34,7 +32,6 @@ import no.nav.helse.spleis.utboks.TestUtsenderObservatør
 import no.nav.helse.spleis.utboks.UtgåendeMelding
 import no.nav.helse.spleis.utboks.UtgåendeMelding.Mottaker.SUBSUMSJON
 import no.nav.helse.testdatabase.TestDataSource
-import no.nav.inntektsmeldingkontrakt.Inntektsmelding
 import no.nav.inntektsmeldingkontrakt.OpphoerAvNaturalytelse
 import no.nav.inntektsmeldingkontrakt.Periode
 import org.junit.jupiter.api.Assertions.*
@@ -43,7 +40,6 @@ import org.slf4j.LoggerFactory
 import tools.jackson.databind.DeserializationFeature
 import tools.jackson.databind.JsonNode
 import tools.jackson.module.kotlin.convertValue
-import tools.jackson.module.kotlin.treeToValue
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
@@ -1149,30 +1145,7 @@ internal abstract class AbstractEndToEndMediatorTest {
             val fnr = node.path("fødselsnummer").textValue()
             val orgnr = node.path("organisasjonsnummer").textValue()
             val vedtaksperiodeId = node.path("vedtaksperiodeId").textValue().toUUID()
-            val forespørsel =
-                Forespørsel(
-                    fnr = fnr,
-                    orgnr = orgnr,
-                    vedtaksperiodeId = vedtaksperiodeId,
-                    skjæringstidspunkt = node.path("skjæringstidspunkt").asLocalDate(),
-                    førsteFraværsdager =
-                        node.path("førsteFraværsdager").values().map {
-                            FørsteFraværsdag(it.path("organisasjonsnummer").textValue(), it.path("førsteFraværsdag").asLocalDate())
-                        },
-                    sykmeldingsperioder =
-                        node.path("sykmeldingsperioder").values().map {
-                            no.nav.helse.spill_av_im
-                                .Periode(it.path("fom").asLocalDate(), it.path("tom").asLocalDate())
-                        },
-                    egenmeldinger =
-                        node.path("egenmeldinger").values().map {
-                            no.nav.helse.spill_av_im
-                                .Periode(it.path("fom").asLocalDate(), it.path("tom").asLocalDate())
-                        },
-                    harForespurtArbeidsgiverperiode = node.path("trengerArbeidsgiverperiode").asBoolean(),
-                )
-
-            val replayMessage = lagInntektsmeldingerReplayMessage(forespørsel)
+            val replayMessage = lagInntektsmeldingerReplayMessage(fnr, orgnr, vedtaksperiodeId)
 
             log.info("lager inntektsmeldinger_replay-melding for {}", kv("vedtaksperiodeId", vedtaksperiodeId))
             testRapid.sendTestMessage(replayMessage.toJson())
@@ -1191,24 +1164,25 @@ internal abstract class AbstractEndToEndMediatorTest {
                 }
             }
 
-        private fun lagInntektsmeldingerReplayMessage(forespørsel: Forespørsel): JsonMessage {
-            // replayer alle inntektsmeldinger som ikke er hånderte og som kan være relevante
+        private fun lagInntektsmeldingerReplayMessage(
+            fnr: String,
+            orgnr: String,
+            vedtaksperiodeId: UUID,
+        ): JsonMessage {
+            // spill-av-im eier regelen for hvilke inntektsmeldinger som er relevante, så her replayer vi alle uhåndterte for orgnummeret
             val replays =
-                finnInntektsmeldinger(forespørsel.fnr)
-                    .filter { it.path("virksomhetsnummer").asText() == forespørsel.orgnr }
+                finnInntektsmeldinger(fnr)
+                    .filter { it.path("virksomhetsnummer").asText() == orgnr }
                     .filterNot { inntektsmelding ->
                         inntektsmelding.path("@id").textValue().toUUID() in håndterteInntektsmeldinger
-                    }.filter { node ->
-                        val im = objectMapper.treeToValue<Inntektsmelding>(node)
-                        forespørsel.erInntektsmeldingRelevant(im)
                     }.map { inntektsmelding -> inntektsmelding.path("@id").asText().toUUID() to inntektsmelding }
 
             return JsonMessage.newMessage(
                 "inntektsmeldinger_replay",
                 mapOf(
-                    "fødselsnummer" to forespørsel.fnr,
-                    "organisasjonsnummer" to forespørsel.orgnr,
-                    "vedtaksperiodeId" to "${forespørsel.vedtaksperiodeId}",
+                    "fødselsnummer" to fnr,
+                    "organisasjonsnummer" to orgnr,
+                    "vedtaksperiodeId" to "$vedtaksperiodeId",
                     "inntektsmeldinger" to
                         replays.map { (internDokumentId, jsonNode) ->
                             mapOf(

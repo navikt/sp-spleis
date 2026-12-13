@@ -1,6 +1,6 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="Mediatortester" type="JUnit" factoryName="JUnit">
-    <module name="sykepenger-spleis.sykepenger-mediators.test" />
+    <module name="sp-spleis-parent.sp-spleis.test" />
     <selectedOptions>
       <option name="module.classpath" visible="false" />
     </selectedOptions>

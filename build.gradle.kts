@@ -7,7 +7,6 @@ plugins {
 }
 
 allprojects {
-    group = "no.nav.helse"
     version = properties["version"] ?: "local-build"
 }
 

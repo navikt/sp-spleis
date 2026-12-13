@@ -3,9 +3,6 @@ package no.nav.helse.dsl
 import no.nav.helse.hendelser.Behandlingsporing
 import no.nav.helse.person.EventSubscription
 import no.nav.helse.somOrganisasjonsnummer
-import no.nav.helse.spill_av_im.Forespørsel
-import no.nav.helse.spill_av_im.FørsteFraværsdag
-import no.nav.helse.spill_av_im.Periode
 import org.junit.jupiter.api.Assertions.assertTrue
 import java.time.LocalDate
 import java.util.*
@@ -29,20 +26,7 @@ sealed class Behovsoppsamler(
         registrer(
             Behovsdetaljer.InntektsmeldingReplay(
                 event.opplysninger.vedtaksperiodeId,
-                forespørsel =
-                    Forespørsel(
-                        fnr = event.opplysninger.personidentifikator.toString(),
-                        orgnr = event.opplysninger.arbeidstaker.organisasjonsnummer,
-                        vedtaksperiodeId = event.opplysninger.vedtaksperiodeId,
-                        skjæringstidspunkt = event.opplysninger.skjæringstidspunkt,
-                        førsteFraværsdager =
-                            event.opplysninger.førsteFraværsdager.map {
-                                FørsteFraværsdag(it.arbeidstaker.organisasjonsnummer, it.førsteFraværsdag)
-                            },
-                        sykmeldingsperioder = event.opplysninger.sykmeldingsperioder.map { Periode(it.start, it.endInclusive) },
-                        egenmeldinger = event.opplysninger.egenmeldingsperioder.map { Periode(it.start, it.endInclusive) },
-                        harForespurtArbeidsgiverperiode = EventSubscription.Arbeidsgiverperiode in event.opplysninger.forespurteOpplysninger,
-                    ),
+                organisasjonsnummer = event.opplysninger.arbeidstaker.organisasjonsnummer,
             ),
         )
 
@@ -168,7 +152,7 @@ sealed class Behovsoppsamler(
 
         data class InntektsmeldingReplay(
             override val vedtaksperiodeId: UUID,
-            val forespørsel: Forespørsel,
+            val organisasjonsnummer: String,
             override val id: UUID = UUID.randomUUID(),
         ) : Behovsdetaljer
     }

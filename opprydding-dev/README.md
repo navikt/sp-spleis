@@ -1,4 +1,4 @@
-# sykepenger-opprydding-dev
+# opprydding-dev
 
 Sletter personer fra Spleis-databasen i dev, slik at testpersoner kan brukes på nytt. Appen kjører bare i dev.
 

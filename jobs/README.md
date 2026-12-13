@@ -23,7 +23,7 @@ Har det blitt innført nye kategorier av sakstyper i spleis/Speil siden forrige 
 # Hvordan kjøre feriepenger
 1. Skaff deg en liten (virtuell) notatblokk - der kan du notere underveis, det dukker nemlig alltid opp noe rart
 1. Skaler opp [sykepengeperioder](https://github.com/navikt/helse-sparkelapper/commit/08e07c375ceb57f87f9f2d380456b3f9536cb08b)
-1. Skaler opp [databasen til spleis](https://github.com/navikt/helse-spleis/commit/a38fea8749076bc566da3ca837bfbba80d9dabea) og skru på [toggle i spleis](https://github.com/navikt/helse-spleis/commit/9b97446caa7648fb31f017d73733029c8605d62a)
+1. Skaler opp [databasen til spleis](https://github.com/navikt/sp-spleis/commit/a38fea8749076bc566da3ca837bfbba80d9dabea) og skru på [toggle i spleis](https://github.com/navikt/sp-spleis/commit/9b97446caa7648fb31f017d73733029c8605d62a)
 1. Kjør dry run av jobben før du kjører på ekte. Bruk en ny ArbeidId. Se [starte feriepenger](#starte-feriepenger) for guide.
    1. Nå kommer du til å få en jobb som heter `spleis-migrate-1` som feiler, hvor loggene fra poddene vil inneholde feilmeldingen `Something unusual has occurred` - og det er helt OK 🙆‍
       1. Dette er bare fordi etter at du slettet jobben forrige gang du kjørte feriepenger forsvant også tilgangene jobben trenger for å kjøre. Denne første kjøringen får på plass tilgangene jobben trenger til neste punkt.
@@ -181,13 +181,13 @@ Det er trygt å kjøre personer på nytt: downstream-logikken er idempotent, så
 
 Feriepenger-jobben tar inn to parametere:
 - Dato for når det sist ble kjørt feriepenger i Infotrygd (`datoForSisteFeriepengekjøringIInfotrygd`)
-- Hvilket år det skal beregnes feriepenger for (`opptjeningsår`, brukes [her](https://github.com/navikt/helse-spleis/blob/9b72f3b3e1549886a64aacd262dc0f4bb1853e93/jobs/src/main/kotlin/no/nav/helse/spleis/jobs/Feriepenger.kt#L57))
+- Hvilket år det skal beregnes feriepenger for (`opptjeningsår`, brukes [her](https://github.com/navikt/sp-spleis/blob/9b72f3b3e1549886a64aacd262dc0f4bb1853e93/jobs/src/main/kotlin/no/nav/helse/spleis/jobs/Feriepenger.kt#L57))
 
 I eksemplene under er `datoForSisteFeriepengekjøringIInfotrygd` satt til `2025-05-10` og `opptjeningsåret` til `2024`.
 
 ### Start jobben fra GitHub Actions
 
-Jobben startes fra workflowen [Kjør feriepenger](https://github.com/navikt/helse-spleis/actions/workflows/spleis-kjor-feriepenger.yml).
+Jobben startes fra workflowen [Kjør feriepenger](https://github.com/navikt/sp-spleis/actions/workflows/spleis-kjor-feriepenger.yml).
 
 1. Åpne workflowen i lenken over.
 2. Trykk **Run workflow**.

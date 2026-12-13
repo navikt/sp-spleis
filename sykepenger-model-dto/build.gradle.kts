@@ -1,5 +1,5 @@
 plugins {
-    id("no.nav.sykepenger.kotlin")
+    id("no.nav.sykepenger.gradle-plugins.kotlin")
 }
 
 dependencies {

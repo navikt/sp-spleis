@@ -1,10 +1,9 @@
 plugins {
-    id("no.nav.sykepenger.deployable")
+    id("no.nav.sykepenger.gradle-plugins.deployable")
 }
 
 sykepengerDeployable {
     mainClass = "no.nav.helse.spleis.AppKt"
-    imageName = "helse-spleis-api"
 }
 
 dependencies {
@@ -31,8 +30,8 @@ dependencies {
     implementation(libs.ktor.server.auth.jwt) {
         exclude(group = "junit")
     }
-    implementation(libs.sykepenger.libs.ktor.auth)
-    implementation(libs.sykepenger.libs.ktor.openapi)
+    implementation(libs.sp.libs.ktor.auth)
+    implementation(libs.sp.libs.ktor.openapi)
     implementation(libs.tbd.access.token.provider.texas)
     implementation(libs.tbd.person.pseudo.id)
     implementation(libs.tbd.populasjonstilgangskontroll.provider.api)
@@ -40,14 +39,14 @@ dependencies {
     implementation(libs.logback.syslog4j)
 
     testImplementation(testFixtures(project(":sykepenger-primitiver")))
-    testImplementation(project(":sykepenger-mediators")) // for å få tilgang på db/migrations-filene
+    testImplementation(project(":sp-spleis")) // for å få tilgang på db/migrations-filene
     testImplementation(libs.bundles.flyway)
 
     testImplementation(libs.tbd.naisful.test.app)
     testImplementation(libs.awaitility)
     testImplementation(libs.mockk)
     testImplementation(libs.jsonassert)
-    testImplementation(testFixtures(libs.sykepenger.libs.ktor.openapi))
+    testImplementation(testFixtures(libs.sp.libs.ktor.openapi))
 
     testImplementation(libs.tbd.mock.http.client)
     testImplementation(libs.tbd.signed.jwt.issuer.test) {

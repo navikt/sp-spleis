@@ -9,21 +9,16 @@ import no.nav.helse.hendelser.Utbetalingshistorikk
 import no.nav.helse.person.EventSubscription
 import no.nav.helse.person.tilstandsmaskin.TilstandType
 import no.nav.helse.somOrganisasjonsnummer
-import no.nav.inntektsmeldingkontrakt.Arbeidsgivertype
-import no.nav.inntektsmeldingkontrakt.AvsenderSystem
-import no.nav.inntektsmeldingkontrakt.Refusjon
-import no.nav.inntektsmeldingkontrakt.Status
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.assertNotNull
-import java.math.BigDecimal
 import java.util.*
 
 class Behovshåndterer(
     private val behovsoppsamler: Behovsoppsamler,
 ) : EventSubscription {
     private val tilstander = mutableMapOf<UUID, TilstandType>()
-    private val uhåndterteInntektsmeldinger = mutableMapOf<UUID, Inntektsmeldingdetaljer>()
+    private val uhåndterteInntektsmeldinger = mutableMapOf<UUID, Inntektsmelding>()
     internal var besvarRettighetskategoriAutomatisk = true
     internal var besvarSykepengegrunnlagAutomatisk = true
 
@@ -83,7 +78,9 @@ class Behovshåndterer(
 
     fun bekreftForespurtSykepengegrunnlag(vedtaksperiodeId: UUID) =
         assertTrue(
-            behovsoppsamler.behovsdetaljer<Behovsoppsamler.Behovsdetaljer.Sykepengegrunnlag>().any { it.vedtaksperiodeId == vedtaksperiodeId },
+            behovsoppsamler.behovsdetaljer<Behovsoppsamler.Behovsdetaljer.Sykepengegrunnlag>().any {
+                it.vedtaksperiodeId == vedtaksperiodeId
+            },
         ) {
             "Forventet at det skulle være forespurt sykepengegrunnlag. Vedtaksperioden er i tilstand ${tilstander[vedtaksperiodeId]}"
         }
@@ -132,7 +129,7 @@ class Behovshåndterer(
     }
 
     fun gammelInntektsmelding(inntektsmelding: Inntektsmelding) {
-        uhåndterteInntektsmeldinger[inntektsmelding.metadata.meldingsreferanseId.id] = Inntektsmeldingdetaljer(inntektsmelding)
+        uhåndterteInntektsmeldinger[inntektsmelding.metadata.meldingsreferanseId.id] = inntektsmelding.kopier()
     }
 
     fun håndterBehovSomOppstårAutomatisk(
@@ -147,7 +144,9 @@ class Behovshåndterer(
                 operasjon()
             }
 
-        nyeBehov.filterIsInstance<Behovsoppsamler.Behovsdetaljer.InitiellHistorikFraInfotrygd>().forEach { initiellHistorikFraInfotrygdBehov ->
+        nyeBehov.filterIsInstance<Behovsoppsamler.Behovsdetaljer.InitiellHistorikFraInfotrygd>().forEach {
+            initiellHistorikFraInfotrygdBehov,
+            ->
             val fabrikk =
                 initiellHistorikFraInfotrygdBehov.yrkesaktivitetssporing.let {
                     ArbeidsgiverHendelsefabrikk(
@@ -160,18 +159,12 @@ class Behovshåndterer(
         }
 
         nyeBehov.filterIsInstance<Behovsoppsamler.Behovsdetaljer.InntektsmeldingReplay>().forEach { trengerInntektsmeldingReplayBehov ->
-            val fabrikk =
-                trengerInntektsmeldingReplayBehov.forespørsel.orgnr.let {
-                    ArbeidsgiverHendelsefabrikk(it, Behandlingsporing.Yrkesaktivitet.Arbeidstaker(it))
-                }
+            val orgnr = trengerInntektsmeldingReplayBehov.organisasjonsnummer
+            val fabrikk = ArbeidsgiverHendelsefabrikk(orgnr, Behandlingsporing.Yrkesaktivitet.Arbeidstaker(orgnr))
+            // spill-av-im eier regelen for hvilke inntektsmeldinger som er relevante, så her spiller vi av alle uhåndterte for orgnummeret
             val inntektsmeldinger =
                 uhåndterteInntektsmeldinger.values
-                    .filter { inntektsmeldingdetaljer ->
-                        trengerInntektsmeldingReplayBehov.forespørsel.orgnr ==
-                            inntektsmeldingdetaljer.inntektsmelding.behandlingsporing.organisasjonsnummer
-                    }.filter { inntektsmeldingdetaljer ->
-                        trengerInntektsmeldingReplayBehov.forespørsel.erInntektsmeldingRelevant(inntektsmeldingdetaljer.eksternKontrakt)
-                    }.map { it.inntektsmelding }
+                    .filter { it.behandlingsporing.organisasjonsnummer == orgnr }
                     .sortedBy { it.metadata.innsendt }
 
             val løsning =
@@ -215,8 +208,10 @@ class Behovshåndterer(
         if (!besvarSykepengegrunnlagAutomatisk) return
         nyeBehov
             .filterIsInstance<Behovsoppsamler.Behovsdetaljer.Sykepengegrunnlag>()
-            .filter { tilstander[it.vedtaksperiodeId] in setOf(TilstandType.AVVENTER_SYKEPENGEGRUNNLAG, TilstandType.AVVENTER_SYKEPENGEGRUNNLAG_REVURDERING) }
-            .distinctBy { it.vedtaksperiodeId }
+            .filter {
+                tilstander[it.vedtaksperiodeId] in
+                    setOf(TilstandType.AVVENTER_SYKEPENGEGRUNNLAG, TilstandType.AVVENTER_SYKEPENGEGRUNNLAG_REVURDERING)
+            }.distinctBy { it.vedtaksperiodeId }
             .forEach { sykepengegrunnlagBehov ->
                 val yrkesaktivitetssporing = sykepengegrunnlagBehov.event.yrkesaktivitetssporing
                 val løsning =
@@ -236,60 +231,18 @@ class Behovshåndterer(
 
     private inline fun alleBehovSomOppstårSomFølgeAv(block: () -> Unit) = behovSomOppstårSomFølgeAv<Behovsoppsamler.Behovsdetaljer>(block)
 
-    private class Inntektsmeldingdetaljer private constructor(
-        val inntektsmelding: Inntektsmelding,
-        val eksternKontrakt: no.nav.inntektsmeldingkontrakt.Inntektsmelding,
-    ) {
-        constructor(inntektsmelding: Inntektsmelding) : this(inntektsmelding.kopier(), inntektsmelding.somEksternKontrakt())
-
-        private companion object {
-            // Må lage en kopi av inntektsmeldingen slik at Spleis får håndtere den helt på ny
-            // .. er enkelte verdier rundt daghåndtering og refusjon som blir lagret i selve objektet, så blir feil å sende inn samme objektet på nytt
-            private fun Inntektsmelding.kopier() =
-                Inntektsmelding(
-                    meldingsreferanseId = metadata.meldingsreferanseId,
-                    refusjon = refusjon,
-                    behandlingsporing = behandlingsporing,
-                    beregnetInntekt = faktaavklartInntekt.inntektsdata.beløp,
-                    arbeidsgiverperioder = arbeidsgiverperioder,
-                    begrunnelseForReduksjonEllerIkkeUtbetalt = begrunnelseForReduksjonEllerIkkeUtbetalt,
-                    opphørAvNaturalytelser = opphørAvNaturalytelser,
-                    førsteFraværsdag = førsteFraværsdag,
-                    mottatt = metadata.innsendt,
-                )
-
-            private fun Inntektsmelding.somEksternKontrakt(): no.nav.inntektsmeldingkontrakt.Inntektsmelding {
-                val beregnetInntekt = faktaavklartInntekt.inntektsdata.beløp
-                return no.nav.inntektsmeldingkontrakt.Inntektsmelding(
-                    inntektsmeldingId = UUID.randomUUID().toString(),
-                    arbeidstakerFnr = "fnr",
-                    arbeidstakerAktorId = "aktør",
-                    virksomhetsnummer = behandlingsporing.organisasjonsnummer,
-                    arbeidsgiverFnr = null,
-                    arbeidsgiverAktorId = null,
-                    arbeidsgivertype = Arbeidsgivertype.VIRKSOMHET,
-                    arbeidsforholdId = null,
-                    beregnetInntekt = BigDecimal.valueOf(beregnetInntekt.månedlig),
-                    refusjon = Refusjon(BigDecimal.valueOf(beregnetInntekt.månedlig), null),
-                    endringIRefusjoner = emptyList(),
-                    opphoerAvNaturalytelser = emptyList(),
-                    gjenopptakelseNaturalytelser = emptyList(),
-                    arbeidsgiverperioder =
-                        arbeidsgiverperioder.map {
-                            no.nav.inntektsmeldingkontrakt.Periode(it.start, it.endInclusive)
-                        },
-                    status = Status.GYLDIG,
-                    arkivreferanse = "",
-                    ferieperioder = emptyList(),
-                    foersteFravaersdag = førsteFraværsdag,
-                    mottattDato = metadata.innsendt,
-                    begrunnelseForReduksjonEllerIkkeUtbetalt = begrunnelseForReduksjonEllerIkkeUtbetalt?.toString(),
-                    naerRelasjon = null,
-                    avsenderSystem = AvsenderSystem("SpleisModell"),
-                    innsenderTelefon = "tlfnr",
-                    innsenderFulltNavn = "SPLEIS Modell",
-                )
-            }
-        }
-    }
+    // Må lage en kopi av inntektsmeldingen slik at Spleis får håndtere den helt på ny
+    // .. er enkelte verdier rundt daghåndtering og refusjon som blir lagret i selve objektet, så blir feil å sende inn samme objektet på nytt
+    private fun Inntektsmelding.kopier() =
+        Inntektsmelding(
+            meldingsreferanseId = metadata.meldingsreferanseId,
+            refusjon = refusjon,
+            behandlingsporing = behandlingsporing,
+            beregnetInntekt = faktaavklartInntekt.inntektsdata.beløp,
+            arbeidsgiverperioder = arbeidsgiverperioder,
+            begrunnelseForReduksjonEllerIkkeUtbetalt = begrunnelseForReduksjonEllerIkkeUtbetalt,
+            opphørAvNaturalytelser = opphørAvNaturalytelser,
+            førsteFraværsdag = førsteFraværsdag,
+            mottatt = metadata.innsendt,
+        )
 }

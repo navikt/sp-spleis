@@ -1,5 +1,5 @@
 plugins {
-    id("no.nav.sykepenger.kotlin")
+    id("no.nav.sykepenger.gradle-plugins.kotlin")
 }
 
 dependencies {
@@ -10,6 +10,6 @@ dependencies {
     implementation(project(":sykepenger-etterlevelse-api"))
     testFixturesImplementation(libs.junit.jupiter.api)
 
-    // delt testdatabase-oppsett: TestDatabase fra sykepenger-libs, migrert med Flyway
-    testFixturesImplementation(testFixtures(libs.sykepenger.libs.postgres))
+    // delt testdatabase-oppsett: TestDatabase fra sp-libs, migrert med Flyway
+    testFixturesImplementation(testFixtures(libs.sp.libs.postgres))
 }

@@ -1,14 +1,14 @@
-rootProject.name = "sykepenger-spleis"
+rootProject.name = "sp-spleis-parent"
 include(
     "jobs",
     "sykepenger-serde",
-    "sykepenger-api",
+    "api",
     "sykepenger-api-rest",
     "sykepenger-api-dto",
     "sykepenger-model",
     "sykepenger-model-dto",
-    "sykepenger-mediators",
-    "sykepenger-opprydding-dev",
+    "sp-spleis",
+    "opprydding-dev",
     "sykepenger-primitiver",
     "sykepenger-primitiver-dto",
     "sykepenger-utbetaling",
