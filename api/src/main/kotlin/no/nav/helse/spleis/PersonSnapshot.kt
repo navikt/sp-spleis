@@ -10,10 +10,8 @@ import io.micrometer.core.instrument.Timer
 import no.nav.helse.etterlevelse.Regelverkslogg.Companion.EmptyLog
 import no.nav.helse.person.Person
 import no.nav.helse.serde.SerialisertPerson
-import no.nav.helse.spleis.dao.HendelseDao
 import no.nav.helse.spleis.dao.HentedeHendelser
 import no.nav.helse.spleis.dao.PersonDao
-import no.nav.helse.spleis.dto.HendelseDTO
 import no.nav.helse.spleis.speil.SpekematDTO
 import no.nav.helse.spleis.speil.dto.PersonDTO
 import no.nav.helse.spleis.speil.serializePersonForSpeil
@@ -176,40 +174,12 @@ internal fun hentOgGjenopprettPerson(
     return metrikker.mål(Operasjon.DESERIALISER_PERSON) { Person.gjenopprett(EmptyLog, serialisertPerson.tilPersonDto()) }
 }
 
-internal data class PersonSnapshot(
-    val person: PersonDTO,
-    val hendelser: List<HendelseDTO>,
-)
-
-/**
- * Henter og bygger speil-snapshotet for en person.
- */
-internal fun hentPersonSnapshot(
-    spekematClient: Spekematoppslag,
-    personDao: PersonDao,
-    hendelseDao: HendelseDao,
-    fnr: String,
-    callId: String,
+/** Gjenoppretter personen og bygger den slik Speil ser den. */
+internal fun byggSpeilperson(
+    serialisertPerson: SerialisertPerson,
+    spekemat: SpekematDTO,
     metrikker: ApiMetrikker,
-): PersonSnapshot? {
-    val personDto = hentSpeilperson(spekematClient, personDao, fnr, callId, metrikker) ?: return null
-    val hendelser = metrikker.mål(Operasjon.HENT_HENDELSER) { hendelseDao.hentHendelser(fnr.toLong()) }
-    metrikker.hendelser(hendelser)
-    return PersonSnapshot(personDto, hendelser.hendelser)
-}
-
-/**
- * Bygger personen slik Speil ser den, uten hendelsene. Gir `null` når personen ikke finnes.
- */
-internal fun hentSpeilperson(
-    spekematClient: Spekematoppslag,
-    personDao: PersonDao,
-    fnr: String,
-    callId: String,
-    metrikker: ApiMetrikker,
-): PersonDTO? {
-    val serialisertPerson = hentSerialisertPerson(personDao, fnr, metrikker) ?: return null
-    val spekemat = metrikker.mål(Operasjon.HENT_SPEKEMAT) { spekematClient.hentSpekemat(fnr, callId) }
+): PersonDTO {
     val person = metrikker.mål(Operasjon.DESERIALISER_PERSON) { Person.gjenopprett(EmptyLog, serialisertPerson.tilPersonDto()) }
     val personDto = metrikker.mål(Operasjon.BYGG_SNAPSHOT) { serializePersonForSpeil(person, spekemat) }
     val størrelser = snapshotstørrelser(personDto, spekemat)

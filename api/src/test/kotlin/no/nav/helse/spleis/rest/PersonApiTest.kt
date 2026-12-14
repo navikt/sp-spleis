@@ -7,27 +7,30 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import io.mockk.every
-import io.mockk.mockk
+import io.ktor.http.withCharset
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import no.nav.helse.Alder.Companion.alder
 import no.nav.helse.Personidentifikator
 import no.nav.helse.etterlevelse.Regelverkslogg.Companion.EmptyLog
 import no.nav.helse.nyttFødselsnummer
 import no.nav.helse.person.EventBus
 import no.nav.helse.person.Person
+import no.nav.helse.serde.tilPersonData
+import no.nav.helse.serde.tilSerialisertPerson
 import no.nav.helse.spleis.AbstractSpleisApiTest
-import no.nav.helse.spleis.SpekematClient
+import no.nav.helse.spleis.ApiMetrikker
+import no.nav.helse.spleis.Ressurs
 import no.nav.helse.spleis.alleSnapshotdeler
 import no.nav.helse.spleis.assertApiMetrikker
 import no.nav.helse.spleis.assertStørrelsesmetrikker
+import no.nav.helse.spleis.dao.HendelseDao
 import no.nav.helse.spleis.objectMapper
 import no.nav.helse.spleis.testhelpers.FakeSpekemat
 import no.nav.helse.spleis.testhelpers.Spekemat
 import no.nav.helse.spleis.testhelpers.TestObservatør
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.skyscreamer.jsonassert.JSONAssert
-import org.skyscreamer.jsonassert.JSONCompareMode.STRICT
+import javax.sql.DataSource
 import kotlin.test.assertTrue
 
 internal class PersonApiTest : AbstractSpleisApiTest() {
@@ -55,7 +58,7 @@ internal class PersonApiTest : AbstractSpleisApiTest() {
         }
 
     @Test
-    fun `REST-payloaden for en person har forventet form`() {
+    fun `svarer med personen bygget av byggApiPerson`() {
         val spekemat = Spekemat()
         observatør = TestObservatør()
         val eventBus =
@@ -64,18 +67,34 @@ internal class PersonApiTest : AbstractSpleisApiTest() {
                 register(observatør)
             }
         person = Person(Personidentifikator(UNG_PERSON_FNR), UNG_PERSON_FØDSELSDATO.alder, EmptyLog)
+        val spekematClient = FakeSpekemat()
+        lateinit var dataSource: DataSource
 
-        val spekematClient = mockk<SpekematClient>()
-        spleisApiTestApplication(spekematClient = spekematClient, testdata = opprettTestdata(eventBus)) {
-            every { spekematClient.hentSpekemat(UNG_PERSON_FNR, any()) } returns spekemat.resultat()
+        spleisApiTestApplication(
+            spekematClient = spekematClient,
+            testdata = {
+                opprettTestdata(eventBus)(it)
+                dataSource = it.ds
+                spekematClient.leggTil(UNG_PERSON_FNR, spekemat.resultat())
+            },
+        ) {
+            val response =
+                client.post("/api/person") {
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"fødselsnummer":"$UNG_PERSON_FNR"}""")
+                }
 
-            val restBody = hentPerson("""{"fødselsnummer":"$UNG_PERSON_FNR"}""", HttpStatusCode.OK)
-
-            JSONAssert.assertEquals(
-                forventetPayload,
-                restBody.utenVariableVerdier(UNG_PERSON_FNR),
-                STRICT,
-            )
+            val forventet =
+                byggApiPerson(
+                    serialisertPerson = person.dto().tilPersonData().tilSerialisertPerson(),
+                    spekemat = spekemat.resultat(),
+                    fødselsnummer = UNG_PERSON_FNR,
+                    metrikker = ApiMetrikker(SimpleMeterRegistry(), Ressurs.PERSON),
+                ) { HendelseDao({ dataSource }, SimpleMeterRegistry()).hentHendelser(UNG_PERSON_FNR.toLong()).hendelser }
+            assertEquals(HttpStatusCode.OK, response.status)
+            assertEquals(ContentType.Application.Json.withCharset(Charsets.UTF_8), response.contentType())
+            // Speil-byggeren gir generasjonene nye tilfeldige id-er for hver bygging
+            assertEquals(medPlassholdere(objectMapper.writeValueAsString(forventet)), medPlassholdere(response.bodyAsText()))
         }
     }
 
@@ -138,37 +157,5 @@ internal class PersonApiTest : AbstractSpleisApiTest() {
         val responseBody = response.bodyAsText()
         assertEquals(forventetStatus, response.status, responseBody)
         return responseBody
-    }
-
-    private companion object {
-        private val UUIDRegex = "\\b[0-9a-f]{8}\\b-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-\\b[0-9a-f]{12}\\b".toRegex()
-        private const val NullUUID = "00000000-0000-0000-0000-000000000000"
-        private val LocalDateTimeRegex = "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}".toRegex()
-        private val LocalDateTimePrecisionRegex = "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d+".toRegex()
-        private const val LocalDateTimeMandagsfrø = "2018-01-01T00:00:00"
-        private val TidsstempelRegex = "\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{3}".toRegex()
-        private const val TidsstempelMandagsfrø = "2018-01-01 00:00:00.000"
-        private val FagsystemIdRegex = "[A-Z,2-7]{26}".toRegex()
-        private const val FagsystemId = "ZZZZZZZZZZZZZZZZZZZZZZZZZZ"
-
-        private const val FnrMandagsfrø = "12029240045"
-
-        private fun String.utenVariableVerdier(fnr: String) =
-            replace(UUIDRegex, NullUUID)
-                .replace(LocalDateTimeRegex, LocalDateTimeMandagsfrø)
-                .replace(LocalDateTimePrecisionRegex, LocalDateTimeMandagsfrø)
-                .replace(TidsstempelRegex, TidsstempelMandagsfrø)
-                .replace(FagsystemIdRegex, FagsystemId)
-                // fødselsnummeret genereres unikt per test (delt database), men fixture-payloaden er
-                // bygget med et fast fødselsnummer — normaliser til det for stabil sammenligning
-                .replace(fnr, FnrMandagsfrø)
-
-        /**
-         * Forventet payload for scenariet i `opprettTestdata`, hentet fra `/person-api-payload.json`.
-         * Fungerer som en regresjonstest på formen til REST-payloaden. Erstatter den tidligere
-         * live-sammenligningen mot GraphQL-payloaden (nå fjernet).
-         */
-        private val forventetPayload =
-            object {}.javaClass.getResource("/person-api-payload.json")!!.readText(Charsets.UTF_8)
     }
 }

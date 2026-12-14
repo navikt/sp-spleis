@@ -1,7 +1,9 @@
 package no.nav.helse.spleis.speil
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import no.nav.helse.Alder
 import no.nav.helse.Personidentifikator
+import no.nav.helse.dto.SimuleringResultatDto
 import no.nav.helse.etterlevelse.Regelverkslogg
 import no.nav.helse.etterlevelse.Regelverkslogg.Companion.EmptyLog
 import no.nav.helse.februar
@@ -32,8 +34,15 @@ import no.nav.helse.person.Person
 import no.nav.helse.person.aktivitetslogg.Aktivitetslogg
 import no.nav.helse.person.aktivitetslogg.IAktivitetslogg
 import no.nav.helse.person.tilstandsmaskin.TilstandType
+import no.nav.helse.serde.tilPersonData
+import no.nav.helse.serde.tilSerialisertPerson
+import no.nav.helse.spleis.ApiMetrikker
 import no.nav.helse.spleis.IdInnhenter
+import no.nav.helse.spleis.Ressurs
+import no.nav.helse.spleis.dto.HendelseDTO
 import no.nav.helse.spleis.lagrePerson
+import no.nav.helse.spleis.rest.byggApiPerson
+import no.nav.helse.spleis.rest.dto.ApiPerson
 import no.nav.helse.spleis.testhelpers.Behovssamler
 import no.nav.helse.spleis.testhelpers.Behovssamler.Companion.yrkesaktivitetstypeOgOrgnummer
 import no.nav.helse.spleis.testhelpers.OverstyrtArbeidsgiveropplysning
@@ -88,6 +97,7 @@ internal abstract class AbstractSpeilBuilderTest {
     private lateinit var spekemat: Spekemat
     private lateinit var hendelselogg: Aktivitetslogg
     private val behovssamler = Behovssamler()
+    private val hendelser = mutableListOf<HendelseDTO>()
 
     private fun createTestPerson(creator: (Regelverkslogg) -> Person) {
         observatør = TestObservatør()
@@ -126,6 +136,17 @@ internal abstract class AbstractSpeilBuilderTest {
 
     protected fun spekematresultat() = spekemat.resultat()
 
+    /** Bygger svaret fra `POST /api/person` for personen, med søknadene og arbeidsgiveropplysningene som er håndtert som hendelser. */
+    protected fun apiPerson(): ApiPerson {
+        val dto = person.dto()
+        return byggApiPerson(
+            serialisertPerson = dto.tilPersonData().tilSerialisertPerson(),
+            spekemat = spekemat.resultat(),
+            fødselsnummer = dto.fødselsnummer,
+            metrikker = ApiMetrikker(SimpleMeterRegistry(), Ressurs.PERSON),
+        ) { hendelser.toList() }
+    }
+
     protected fun lagrePerson(
         dataSource: DataSource,
         fødselsnummer: String,
@@ -157,12 +178,16 @@ internal abstract class AbstractSpeilBuilderTest {
 
             generateSequence { behovssamler.sisteEventuelle<EventSubscription.TrengerSykepengegrunnlagEvent>() }.forEach { behov ->
                 hendelselogg = Aktivitetslogg()
-                person.håndterSykepengegrunnlag(
-                    eventBus,
+                val sykepengegrunnlag =
                     YrkesaktivitetHendelsefabrikk(behov.yrkesaktivitetssporing)
-                        .lagSykepengegrunnlag(behov.vedtaksperiodeId, behov.skjæringstidspunkt),
-                    hendelselogg,
+                        .lagSykepengegrunnlag(behov.vedtaksperiodeId, behov.skjæringstidspunkt)
+                hendelser.add(
+                    HendelseDTO.inntektFraAOrdningen(
+                        id = sykepengegrunnlag.metadata.meldingsreferanseId.id.toString(),
+                        mottattDato = behov.skjæringstidspunkt.atStartOfDay(),
+                    ),
                 )
+                person.håndterSykepengegrunnlag(eventBus, sykepengegrunnlag, hendelselogg)
             }
         }
 
@@ -242,6 +267,25 @@ internal abstract class AbstractSpeilBuilderTest {
                 pensjonsgivendeInntekter = pensjonsgivendeInntekter,
                 arbeidssituasjon = arbeidssituasjon,
             )
+        hendelser.add(
+            HendelseDTO.nySelvstendigsøknad(
+                id = UUID.randomUUID().toString(),
+                eksternDokumentId = UUID.randomUUID().toString(),
+                fom = periode.start,
+                tom = periode.endInclusive,
+                rapportertdato = 1.januar.atStartOfDay(),
+            ),
+        )
+        hendelser.add(
+            HendelseDTO.sendtSøknadSelvstendig(
+                id = søknadId.toString(),
+                eksternDokumentId = UUID.randomUUID().toString(),
+                fom = periode.start,
+                tom = periode.endInclusive,
+                rapportertdato = 1.januar.atStartOfDay(),
+                sendtNav = 1.januar.atStartOfDay(),
+            ),
+        )
 
         håndterSøknad(søknad)
 
@@ -266,10 +310,45 @@ internal abstract class AbstractSpeilBuilderTest {
                 arbeidssituasjon = arbeidssituasjon,
                 inntekterFraNyeArbeidsforhold = inntekterFraNyeArbeidsforhold,
             )
+        val fom = perioder.minOf { it.periode.start }
+        val tom = perioder.maxOf { it.periode.endInclusive }
+        hendelser.add(
+            HendelseDTO.nySøknad(
+                id = UUID.randomUUID().toString(),
+                eksternDokumentId = UUID.randomUUID().toString(),
+                fom = fom,
+                tom = tom,
+                rapportertdato = sykmeldingSkrevet,
+            ),
+        )
+        hendelser.add(
+            HendelseDTO.sendtSøknadNav(
+                id = søknadId.toString(),
+                eksternDokumentId = UUID.randomUUID().toString(),
+                fom = fom,
+                tom = tom,
+                rapportertdato = sykmeldingSkrevet,
+                sendtNav = sendtTilNAV,
+            ),
+        )
 
         håndterSøknad(søknad)
 
         return søknadId
+    }
+
+    private fun registrerInntektsmelding(
+        meldingsreferanseId: UUID,
+        beregnetInntekt: Inntekt?,
+    ) {
+        hendelser.add(
+            HendelseDTO.inntektsmelding(
+                id = meldingsreferanseId.toString(),
+                eksternDokumentId = UUID.randomUUID().toString(),
+                mottattDato = 1.januar.atStartOfDay(),
+                beregnetInntekt = (beregnetInntekt ?: INGEN).månedlig,
+            ),
+        )
     }
 
     private fun håndterSøknad(søknad: Søknad) {
@@ -343,6 +422,7 @@ internal abstract class AbstractSpeilBuilderTest {
                 begrunnelseForReduksjonEllerIkkeUtbetalt = begrunnelseForReduksjonEllerIkkeUtbetalt,
                 id = meldingsreferanseId,
             )
+        registrerInntektsmelding(meldingsreferanseId, beregnetInntekt)
         hendelse.håndter(Person::håndterKorrigerteArbeidsgiveropplysninger)
         return meldingsreferanseId
     }
@@ -365,6 +445,7 @@ internal abstract class AbstractSpeilBuilderTest {
                 begrunnelseForReduksjonEllerIkkeUtbetalt = begrunnelseForReduksjonEllerIkkeUtbetalt,
                 id = meldingsreferanseId,
             )
+        registrerInntektsmelding(meldingsreferanseId, beregnetInntekt)
         hendelse.håndter(Person::håndterArbeidsgiveropplysninger)
         return meldingsreferanseId
     }
@@ -390,6 +471,7 @@ internal abstract class AbstractSpeilBuilderTest {
                 mottatt = LocalDateTime.now(),
                 harFlereArbeidsforhold = false,
             )
+        registrerInntektsmelding(meldingsreferanseId, beregnetInntekt)
         hendelse.håndter(Person::håndterSelvbestemtArbeidsgiveropplysninger)
         return meldingsreferanseId
     }
@@ -527,7 +609,10 @@ internal abstract class AbstractSpeilBuilderTest {
         ytelser.håndter(Person::håndterYtelser)
     }
 
-    protected fun håndterSimulering(behov: () -> Simuleringbehov = { simuleringbehov() ?: error("Fant ikke simuleringsbehov") }) {
+    protected fun håndterSimulering(
+        simuleringsresultat: SimuleringResultatDto? = null,
+        behov: () -> Simuleringbehov = { simuleringbehov() ?: error("Fant ikke simuleringsbehov") },
+    ) {
         val behov = behov()
         behov.oppdrag.forEach {
             val simulering =
@@ -537,7 +622,7 @@ internal abstract class AbstractSpeilBuilderTest {
                     fagsystemId = it.fagsystemId,
                     fagområde = it.fagområde,
                     simuleringOK = true,
-                    simuleringsresultat = null,
+                    simuleringsresultat = simuleringsresultat,
                 )
             simulering.håndter(Person::håndterSimulering)
         }

@@ -1,0 +1,535 @@
+{
+  "fodselsnummer" : "12029240045",
+  "arbeidsgivere" : [ {
+    "organisasjonsnummer" : "a1",
+    "generasjoner" : [ {
+      "id" : "uuid-1",
+      "perioder" : [ {
+        "type" : "UberegnetPeriode",
+        "behandlingId" : "uuid-2",
+        "kilde" : "uuid-3",
+        "fom" : "2018-01-21",
+        "tom" : "2018-01-27",
+        "tidslinje" : [ {
+          "dato" : "2018-01-21",
+          "sykdomsdagtype" : "SykHelgedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-4",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-22",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-4",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-23",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-4",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-24",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-4",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-25",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-4",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-26",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "NavDag",
+          "kilde" : {
+            "id" : "uuid-4",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : {
+            "inntekt" : null,
+            "utbetaling" : 2161,
+            "personbelop" : 0,
+            "arbeidsgiverbelop" : 2161,
+            "refusjonsbelop" : null,
+            "totalGrad" : 100.0
+          },
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-27",
+          "sykdomsdagtype" : "SykHelgedag",
+          "utbetalingsdagtype" : "NavHelgDag",
+          "kilde" : {
+            "id" : "uuid-4",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        } ],
+        "periodetype" : "Forstegangsbehandling",
+        "erForkastet" : true,
+        "opprettet" : "tidspunkt-1",
+        "behandlingLukket" : "tidspunkt-2",
+        "vedtaksperiodeId" : "uuid-5",
+        "periodetilstand" : "Annullert",
+        "skjaeringstidspunkt" : "2018-01-10",
+        "hendelser" : [ {
+          "id" : "uuid-4",
+          "eksternDokumentId" : "uuid-6",
+          "fom" : "2018-01-21",
+          "tom" : "2018-01-27",
+          "rapportertDato" : "tidspunkt-3",
+          "sendtNav" : "tidspunkt-4",
+          "type" : "SendtSoknadNav"
+        }, {
+          "id" : "uuid-3",
+          "eksternDokumentId" : "uuid-7",
+          "mottattDato" : "tidspunkt-5",
+          "beregnetInntekt" : 48000.0,
+          "type" : "Inntektsmelding"
+        } ],
+        "pensjonsgivendeInntekter" : [ ],
+        "grunnbeløpsjustertGjennomsnitt" : null,
+        "arbeidsgiverperiode" : [ {
+          "fom" : "2018-01-10",
+          "tom" : "2018-01-25"
+        } ],
+        "ventetid" : null,
+        "inntektstype" : "EnArbeidsgiver"
+      }, {
+        "type" : "UberegnetPeriode",
+        "behandlingId" : "uuid-8",
+        "kilde" : "uuid-3",
+        "fom" : "2018-01-10",
+        "tom" : "2018-01-20",
+        "tidslinje" : [ {
+          "dato" : "2018-01-10",
+          "sykdomsdagtype" : "Arbeidsgiverdag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-3",
+            "type" : "Inntektsmelding"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-11",
+          "sykdomsdagtype" : "Arbeidsgiverdag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-3",
+            "type" : "Inntektsmelding"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-12",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-13",
+          "sykdomsdagtype" : "SykHelgedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-14",
+          "sykdomsdagtype" : "SykHelgedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-15",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-16",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-17",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-18",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-19",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-20",
+          "sykdomsdagtype" : "SykHelgedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        } ],
+        "periodetype" : "Forstegangsbehandling",
+        "erForkastet" : false,
+        "opprettet" : "tidspunkt-6",
+        "behandlingLukket" : "tidspunkt-7",
+        "vedtaksperiodeId" : "uuid-10",
+        "periodetilstand" : "IngenUtbetaling",
+        "skjaeringstidspunkt" : "2018-01-10",
+        "hendelser" : [ {
+          "id" : "uuid-9",
+          "eksternDokumentId" : "uuid-11",
+          "fom" : "2018-01-12",
+          "tom" : "2018-01-20",
+          "rapportertDato" : "tidspunkt-8",
+          "sendtNav" : "tidspunkt-9",
+          "type" : "SendtSoknadNav"
+        }, {
+          "id" : "uuid-3",
+          "eksternDokumentId" : "uuid-7",
+          "mottattDato" : "tidspunkt-10",
+          "beregnetInntekt" : 48000.0,
+          "type" : "Inntektsmelding"
+        } ],
+        "pensjonsgivendeInntekter" : [ ],
+        "grunnbeløpsjustertGjennomsnitt" : null,
+        "arbeidsgiverperiode" : [ {
+          "fom" : "2018-01-10",
+          "tom" : "2018-01-25"
+        } ],
+        "ventetid" : null,
+        "inntektstype" : "EnArbeidsgiver"
+      } ],
+      "kildeTilGenerasjon" : "uuid-3"
+    }, {
+      "id" : "uuid-12",
+      "perioder" : [ {
+        "type" : "UberegnetPeriode",
+        "behandlingId" : "uuid-13",
+        "kilde" : "uuid-4",
+        "fom" : "2018-01-21",
+        "tom" : "2018-01-27",
+        "tidslinje" : [ {
+          "dato" : "2018-01-21",
+          "sykdomsdagtype" : "SykHelgedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-4",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-22",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-4",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-23",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-4",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-24",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-4",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-25",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-4",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-26",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-4",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-27",
+          "sykdomsdagtype" : "SykHelgedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-4",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        } ],
+        "periodetype" : "Forstegangsbehandling",
+        "erForkastet" : false,
+        "opprettet" : "tidspunkt-11",
+        "behandlingLukket" : "tidspunkt-12",
+        "vedtaksperiodeId" : "uuid-5",
+        "periodetilstand" : "IngenUtbetaling",
+        "skjaeringstidspunkt" : "2018-01-10",
+        "hendelser" : [ {
+          "id" : "uuid-4",
+          "eksternDokumentId" : "uuid-6",
+          "fom" : "2018-01-21",
+          "tom" : "2018-01-27",
+          "rapportertDato" : "tidspunkt-13",
+          "sendtNav" : "tidspunkt-14",
+          "type" : "SendtSoknadNav"
+        } ],
+        "pensjonsgivendeInntekter" : [ ],
+        "grunnbeløpsjustertGjennomsnitt" : null,
+        "arbeidsgiverperiode" : [ {
+          "fom" : "2018-01-12",
+          "tom" : "2018-01-27"
+        } ],
+        "ventetid" : null,
+        "inntektstype" : "EnArbeidsgiver"
+      }, {
+        "type" : "UberegnetPeriode",
+        "behandlingId" : "uuid-14",
+        "kilde" : "uuid-9",
+        "fom" : "2018-01-12",
+        "tom" : "2018-01-20",
+        "tidslinje" : [ {
+          "dato" : "2018-01-12",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-13",
+          "sykdomsdagtype" : "SykHelgedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-14",
+          "sykdomsdagtype" : "SykHelgedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-15",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-16",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-17",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-18",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-19",
+          "sykdomsdagtype" : "Sykedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        }, {
+          "dato" : "2018-01-20",
+          "sykdomsdagtype" : "SykHelgedag",
+          "utbetalingsdagtype" : "ArbeidsgiverperiodeDag",
+          "kilde" : {
+            "id" : "uuid-9",
+            "type" : "Soknad"
+          },
+          "grad" : 100.0,
+          "utbetalingsinfo" : null,
+          "begrunnelser" : null
+        } ],
+        "periodetype" : "Forstegangsbehandling",
+        "erForkastet" : false,
+        "opprettet" : "tidspunkt-15",
+        "behandlingLukket" : "tidspunkt-16",
+        "vedtaksperiodeId" : "uuid-10",
+        "periodetilstand" : "IngenUtbetaling",
+        "skjaeringstidspunkt" : "2018-01-10",
+        "hendelser" : [ {
+          "id" : "uuid-9",
+          "eksternDokumentId" : "uuid-11",
+          "fom" : "2018-01-12",
+          "tom" : "2018-01-20",
+          "rapportertDato" : "tidspunkt-17",
+          "sendtNav" : "tidspunkt-18",
+          "type" : "SendtSoknadNav"
+        } ],
+        "pensjonsgivendeInntekter" : [ ],
+        "grunnbeløpsjustertGjennomsnitt" : null,
+        "arbeidsgiverperiode" : [ {
+          "fom" : "2018-01-12",
+          "tom" : "2018-01-20"
+        } ],
+        "ventetid" : null,
+        "inntektstype" : "EnArbeidsgiver"
+      } ],
+      "kildeTilGenerasjon" : "uuid-9"
+    } ],
+    "ghostPerioder" : [ ]
+  } ],
+  "dodsdato" : null,
+  "vilkarsgrunnlag" : [ ]
+}

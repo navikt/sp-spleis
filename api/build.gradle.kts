@@ -61,3 +61,8 @@ dependencies {
     // for å kunne gjenopprette personer fra json
     testImplementation(project(":sykepenger-serde"))
 }
+
+tasks.test {
+    // `-Dapproval.oppdater=true` oppdaterer fasitene til approval-testene
+    systemProperty("approval.oppdater", providers.systemProperty("approval.oppdater").getOrElse("false"))
+}

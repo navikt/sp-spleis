@@ -14,14 +14,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import net.logstash.logback.argument.StructuredArguments.keyValue
+import no.nav.helse.serde.SerialisertPerson
 import no.nav.helse.spleis.ApiMetrikker
 import no.nav.helse.spleis.Operasjon
 import no.nav.helse.spleis.Spekematoppslag
+import no.nav.helse.spleis.byggSpeilperson
 import no.nav.helse.spleis.dao.HendelseDao
 import no.nav.helse.spleis.dao.PersonDao
-import no.nav.helse.spleis.hentPersonSnapshot
+import no.nav.helse.spleis.dto.HendelseDTO
+import no.nav.helse.spleis.hentSerialisertPerson
 import no.nav.helse.spleis.respondMålt
 import no.nav.helse.spleis.rest.dto.ApiPerson
+import no.nav.helse.spleis.speil.SpekematDTO
 import org.slf4j.LoggerFactory
 import java.util.UUID
 
@@ -89,22 +93,34 @@ private fun hentPerson(
     callId: String,
     metrikker: ApiMetrikker,
 ): ApiPerson {
-    val snapshot =
-        hentPersonSnapshot(
-            spekematClient = spekematClient,
-            personDao = personDao,
-            hendelseDao = hendelseDao,
-            fnr = ident,
-            callId = callId,
-            metrikker = metrikker,
-        )
+    val serialisertPerson =
+        hentSerialisertPerson(personDao, ident, metrikker)
             ?: return ApiPerson(
                 fodselsnummer = ident,
                 arbeidsgivere = emptyList(),
                 dodsdato = null,
                 vilkarsgrunnlag = emptyList(),
             )
-    return metrikker.mål(Operasjon.MAP_TIL_API) { mapTilPerson(person = snapshot.person, fnr = ident, hendelser = snapshot.hendelser) }
+    val spekemat = metrikker.mål(Operasjon.HENT_SPEKEMAT) { spekematClient.hentSpekemat(ident, callId) }
+    return byggApiPerson(serialisertPerson, spekemat, ident, metrikker) {
+        metrikker.mål(Operasjon.HENT_HENDELSER) { hendelseDao.hentHendelser(ident.toLong()) }.also(metrikker::hendelser).hendelser
+    }
+}
+
+/**
+ * Bygger svaret fra `POST /api/person`: migrerer og gjenoppretter personen, bygger snapshotet og mapper til [ApiPerson].
+ * Hendelsene hentes med [hentHendelser] etter at snapshotet er bygget.
+ */
+internal fun byggApiPerson(
+    serialisertPerson: SerialisertPerson,
+    spekemat: SpekematDTO,
+    fødselsnummer: String,
+    metrikker: ApiMetrikker,
+    hentHendelser: () -> List<HendelseDTO>,
+): ApiPerson {
+    val speilperson = byggSpeilperson(serialisertPerson, spekemat, metrikker)
+    val hendelser = hentHendelser()
+    return metrikker.mål(Operasjon.MAP_TIL_API) { mapTilPerson(person = speilperson, fnr = fødselsnummer, hendelser = hendelser) }
 }
 
 @JsonIgnoreProperties(ignoreUnknown = true)
