@@ -34,12 +34,7 @@ internal class ArbeidsgiverBuilder(
             if (size <= 2) {
                 this
             } else {
-                foldIndexed(emptyList()) { index, acc, rad ->
-                    when {
-                        pølsaSkalMed(index) -> acc + rad
-                        else -> acc
-                    }
-                }
+                filterIndexed { index, _ -> pølsaSkalMed(index) }
             }
 
         private fun List<SpekematDTO.PølsepakkeDTO.PølseradDTO>.pølsaSkalMed(pølseIndex: Int): Boolean {
@@ -48,7 +43,7 @@ internal class ArbeidsgiverBuilder(
             val forrige = this[pølseIndex - 1].pølser
             val denne = this[pølseIndex].pølser
             val neste = this[pølseIndex + 1].pølser
-            val behandlinger = (forrige + neste).map { it.behandlingId }
+            val behandlinger = (forrige + neste).mapTo(HashSet()) { it.behandlingId }
             return denne.any { pølse -> !behandlinger.contains(pølse.behandlingId) }
         }
     }

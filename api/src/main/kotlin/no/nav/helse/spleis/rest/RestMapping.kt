@@ -385,11 +385,11 @@ internal class GjenbruktePeriodedeler {
 
 internal fun mapTidslinjeperiode(
     periode: SpeilTidslinjeperiode,
-    hendelser: List<HendelseDTO>,
+    hendelserPåId: Map<String, HendelseDTO>,
     periodedeler: GjenbruktePeriodedeler,
 ) = when (periode) {
-    is AnnullertPeriode -> mapAnnullertPeriode(periode, hendelser, periodedeler)
-    is BeregnetPeriode -> mapBeregnetPeriode(periode, hendelser, periodedeler)
+    is AnnullertPeriode -> mapAnnullertPeriode(periode, hendelserPåId, periodedeler)
+    is BeregnetPeriode -> mapBeregnetPeriode(periode, hendelserPåId, periodedeler)
     is UberegnetPeriode ->
         UberegnetPeriodeDto(
             behandlingId = periode.behandlingId,
@@ -404,7 +404,7 @@ internal fun mapTidslinjeperiode(
             vedtaksperiodeId = periode.vedtaksperiodeId,
             periodetilstand = mapTilstand(periode.periodetilstand),
             skjaeringstidspunkt = periode.skjæringstidspunkt,
-            hendelser = periode.hendelser.tilHendelseDto(hendelser),
+            hendelser = periode.hendelser.tilHendelseDto(hendelserPåId),
             pensjonsgivendeInntekter = mapPensjonsgivendeInntekter(periode.pensjonsgivendeInntekter),
             grunnbeløpsjustertGjennomsnitt = periode.grunnbeløpsjustertGjennomsnitt?.let(::BigDecimal),
             arbeidsgiverperiode = periode.arbeidsgiverperiode?.tilApiDatoperioder(),
@@ -414,7 +414,7 @@ internal fun mapTidslinjeperiode(
 
 private fun mapBeregnetPeriode(
     periode: BeregnetPeriode,
-    hendelser: List<HendelseDTO>,
+    hendelserPåId: Map<String, HendelseDTO>,
     periodedeler: GjenbruktePeriodedeler,
 ) = BeregnetPeriodeDto(
     behandlingId = periode.behandlingId,
@@ -433,7 +433,7 @@ private fun mapBeregnetPeriode(
     skjaeringstidspunkt = periode.skjæringstidspunkt,
     maksdato = periode.maksdato,
     utbetaling = periodedeler.utbetaling(periode),
-    hendelser = periode.hendelser.tilHendelseDto(hendelser),
+    hendelser = periode.hendelser.tilHendelseDto(hendelserPåId),
     periodevilkar = mapPeriodevilkår(periode.periodevilkår),
     periodetilstand = mapTilstand(periode.periodetilstand),
     vilkarsgrunnlagId = periode.vilkårsgrunnlagId,
@@ -461,7 +461,7 @@ private fun mapAnnulleringskandidater(annulleringskandidater: List<Annulleringsk
 
 private fun mapAnnullertPeriode(
     periode: AnnullertPeriode,
-    hendelser: List<HendelseDTO>,
+    hendelserPåId: Map<String, HendelseDTO>,
     periodedeler: GjenbruktePeriodedeler,
 ) = BeregnetPeriodeDto(
     behandlingId = periode.behandlingId,
@@ -480,7 +480,7 @@ private fun mapAnnullertPeriode(
     skjaeringstidspunkt = periode.skjæringstidspunkt,
     maksdato = LocalDate.MAX,
     utbetaling = periodedeler.utbetaling(periode),
-    hendelser = periode.hendelser.tilHendelseDto(hendelser),
+    hendelser = periode.hendelser.tilHendelseDto(hendelserPåId),
     periodevilkar =
         ApiPeriodevilkar(
             sykepengedager =
@@ -505,9 +505,9 @@ private fun mapAnnullertPeriode(
     grunnbeløpsjustertGjennomsnitt = periode.grunnbeløpsjustertGjennomsnitt?.let(::BigDecimal),
 )
 
-private fun Set<UUID>.tilHendelseDto(hendelser: List<HendelseDTO>): List<ApiHendelse> =
+private fun Set<UUID>.tilHendelseDto(hendelserPåId: Map<String, HendelseDTO>): List<ApiHendelse> =
     this
-        .mapNotNull { dokumentId -> hendelser.firstOrNull { hendelseDTO -> hendelseDTO.id == dokumentId.toString() } }
+        .mapNotNull { dokumentId -> hendelserPåId[dokumentId.toString()] }
         .mapNotNull { mapHendelse(it) }
 
 private fun mapTilstand(tilstand: Periodetilstand) =

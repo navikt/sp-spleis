@@ -5,8 +5,9 @@ import no.nav.helse.spleis.speil.dto.*
 internal fun List<Sykdomstidslinjedag>.merge(utbetalingstidslinje: List<Utbetalingstidslinjedag>): List<SammenslåttDag> {
     fun begrunnelser(utbetalingsdag: Utbetalingstidslinjedag) = if (utbetalingsdag is AvvistDag) utbetalingsdag.begrunnelser else null
 
+    val utbetalingsdagPåDato = utbetalingstidslinje.associateByFørste { it.dato }
     return map { sykdomsdag ->
-        val utbetalingsdag = utbetalingstidslinje.find { it.dato.isEqual(sykdomsdag.dagen) }
+        val utbetalingsdag = utbetalingsdagPåDato[sykdomsdag.dagen]
         SammenslåttDag(
             sykdomsdag.dagen,
             sykdomsdag.type,

@@ -7,6 +7,7 @@ import no.nav.helse.dto.serialisering.*
 import no.nav.helse.forrigeDag
 import no.nav.helse.mapWithNext
 import no.nav.helse.spleis.speil.SpekematDTO
+import no.nav.helse.spleis.speil.associateByFørste
 import no.nav.helse.spleis.speil.builders.ArbeidsgiverBuilder.Companion.fjernUnødvendigeRader
 import no.nav.helse.spleis.speil.dto.*
 import no.nav.helse.spleis.speil.dto.SpeilTidslinjeperiode.Companion.utledPeriodetyper
@@ -24,8 +25,9 @@ internal class SpeilGenerasjonerBuilder(
     private val vilkårsgrunnlaghistorikk: IVilkårsgrunnlagHistorikk,
     private val pølsepakke: SpekematDTO.PølsepakkeDTO,
 ) {
-    private val utbetalinger = mapUtbetalinger()
-    private val annulleringer = mapAnnulleringer()
+    // groupBy og ikke associateBy, slik at flere utbetalinger med samme id fortsatt gir feil
+    private val utbetalingerPåId = mapUtbetalinger().groupBy { it.id }
+    private val annulleringerPåId = mapAnnulleringer().groupBy { it.id }
 
     private val gjeldendeRefusjonsopplysningerPerSkjæringstidspunkt = gjeldendeRefusjonsopplysninger(arbeidsgiverUtDto)
 
@@ -56,7 +58,10 @@ internal class SpeilGenerasjonerBuilder(
 
     private fun mapVedtaksperiode(vedtaksperiode: VedtaksperiodeUtDto): List<SpeilTidslinjeperiode> {
         var forrigeGenerasjon: SpeilTidslinjeperiode? = null
+        val dokumenterHittil = LinkedHashSet<UUID>()
         return vedtaksperiode.behandlinger.behandlinger.mapNotNull { generasjon ->
+            generasjon.endringer.mapTo(dokumenterHittil) { it.dokumentsporing.id.id }
+            val dokumenter = dokumenterHittil.toSet()
             when (generasjon.tilstand) {
                 BehandlingtilstandDto.BEREGNET,
                 BehandlingtilstandDto.BEREGNET_OMGJØRING,
@@ -64,19 +69,19 @@ internal class SpeilGenerasjonerBuilder(
                 BehandlingtilstandDto.REVURDERT_VEDTAK_AVVIST,
                 BehandlingtilstandDto.VEDTAK_FATTET,
                 BehandlingtilstandDto.VEDTAK_IVERKSATT,
-                -> mapBeregnetPeriode(vedtaksperiode, generasjon)
+                -> mapBeregnetPeriode(vedtaksperiode, generasjon, dokumenter)
 
                 BehandlingtilstandDto.UBEREGNET,
                 BehandlingtilstandDto.UBEREGNET_OMGJØRING,
                 BehandlingtilstandDto.UBEREGNET_REVURDERING,
                 BehandlingtilstandDto.UBEREGNET_ANNULLERING,
                 BehandlingtilstandDto.AVSLUTTET_UTEN_VEDTAK,
-                -> mapUberegnetPeriode(vedtaksperiode, generasjon)
+                -> mapUberegnetPeriode(vedtaksperiode, generasjon, dokumenter)
 
-                BehandlingtilstandDto.TIL_INFOTRYGD -> mapTilInfotrygdperiode(vedtaksperiode, forrigeGenerasjon, generasjon)
+                BehandlingtilstandDto.TIL_INFOTRYGD -> mapTilInfotrygdperiode(vedtaksperiode, forrigeGenerasjon, generasjon, dokumenter)
                 BehandlingtilstandDto.OVERFØRT_ANNULLERING,
                 BehandlingtilstandDto.ANNULLERT_PERIODE,
-                -> mapAnnullertPeriode(vedtaksperiode, generasjon)
+                -> mapAnnullertPeriode(vedtaksperiode, generasjon, dokumenter)
             }.also {
                 forrigeGenerasjon = it
             }
@@ -89,14 +94,16 @@ internal class SpeilGenerasjonerBuilder(
         vedtaksperiode: VedtaksperiodeUtDto,
         forrigePeriode: SpeilTidslinjeperiode?,
         generasjon: BehandlingUtDto,
+        dokumenter: Set<UUID>,
     ): UberegnetPeriode? {
         if (forrigePeriode == null) return null // todo: her kan vi mappe perioder som tas ut av Speil
-        return mapUberegnetPeriode(vedtaksperiode, generasjon, Periodetilstand.Annullert, erForkastet = true)
+        return mapUberegnetPeriode(vedtaksperiode, generasjon, dokumenter, Periodetilstand.Annullert, erForkastet = true)
     }
 
     private fun mapUberegnetPeriode(
         vedtaksperiode: VedtaksperiodeUtDto,
         generasjon: BehandlingUtDto,
+        dokumenter: Set<UUID>,
         periodetilstand: Periodetilstand? = null,
         erForkastet: Boolean = false,
     ): UberegnetPeriode {
@@ -123,7 +130,7 @@ internal class SpeilGenerasjonerBuilder(
             behandlingLukket = generasjon.lukket(),
             oppdatert = sisteEndring.tidsstempel,
             skjæringstidspunkt = vedtaksperiode.skjæringstidspunkt,
-            hendelser = dokumenterTilOgMedDenneGenerasjonen(vedtaksperiode, generasjon),
+            hendelser = dokumenter,
             pensjonsgivendeInntekter = selvstendigFaktaavklartInntekt?.pensjonsgivendeInntekter ?: emptyList(),
             grunnbeløpsjustertGjennomsnitt =
                 selvstendigFaktaavklartInntekt
@@ -168,10 +175,11 @@ internal class SpeilGenerasjonerBuilder(
     private fun mapBeregnetPeriode(
         vedtaksperiode: VedtaksperiodeUtDto,
         generasjon: BehandlingUtDto,
+        dokumenter: Set<UUID>,
     ): BeregnetPeriode {
         val sisteEndring = generasjon.endringer.last()
         val utbetaling =
-            utbetalinger.singleOrNull { it.id == sisteEndring.utbetalingId }
+            sisteEndring.utbetalingId?.let { utbetalingerPåId[it] }?.singleOrNull()
                 ?: error("Fant ikke tilhørende utbetaling for vedtaksperiodeId=${vedtaksperiode.id}")
         val utbetalingstidslinje = UtbetalingstidslinjeBuilder(sisteEndring.utbetalingstidslinje).build()
         val skjæringstidspunkt = sisteEndring.skjæringstidspunkt
@@ -205,7 +213,7 @@ internal class SpeilGenerasjonerBuilder(
             oppdatert = vedtaksperiode.oppdatert,
             periodetilstand = utledePeriodetilstand(vedtaksperiode.tilstand, generasjon.tilstand, utbetalingstidslinje),
             skjæringstidspunkt = skjæringstidspunkt,
-            hendelser = dokumenterTilOgMedDenneGenerasjonen(vedtaksperiode, generasjon),
+            hendelser = dokumenter,
             maksdato = sisteEndring.maksdatoresultat.maksdato,
             forbrukteSykedager = sisteEndring.maksdatoresultat.forbrukteDager.antallDager(),
             gjenståendeDager = sisteEndring.maksdatoresultat.gjenståendeDager,
@@ -244,9 +252,14 @@ internal class SpeilGenerasjonerBuilder(
     private fun mapAnnullertPeriode(
         vedtaksperiode: VedtaksperiodeUtDto,
         generasjon: BehandlingUtDto,
+        dokumenter: Set<UUID>,
     ): AnnullertPeriode {
         val sisteEndring = generasjon.endringer.last()
-        val annulleringen = annulleringer.single { it.id == sisteEndring.utbetalingId }
+        val annulleringen =
+            sisteEndring.utbetalingId
+                ?.let { annulleringerPåId[it] }
+                .orEmpty()
+                .single()
         val selvstendigFaktaavklartInntekt = sisteEndring.faktaavklartInntekt as? SelvstendigFaktaavklartInntektUtDto
         return AnnullertPeriode(
             vedtaksperiodeId = vedtaksperiode.id,
@@ -269,7 +282,7 @@ internal class SpeilGenerasjonerBuilder(
             beregnet = annulleringen.annulleringstidspunkt,
             oppdatert = vedtaksperiode.oppdatert,
             periodetilstand = annulleringen.periodetilstand,
-            hendelser = dokumenterTilOgMedDenneGenerasjonen(vedtaksperiode, generasjon),
+            hendelser = dokumenter,
             beregningId = annulleringen.id,
             pensjonsgivendeInntekter = selvstendigFaktaavklartInntekt?.pensjonsgivendeInntekter ?: emptyList(),
             grunnbeløpsjustertGjennomsnitt =
@@ -292,18 +305,6 @@ internal class SpeilGenerasjonerBuilder(
                 ),
         )
     }
-
-    private fun dokumenterTilOgMedDenneGenerasjonen(
-        vedtaksperiode: VedtaksperiodeUtDto,
-        generasjon: BehandlingUtDto,
-    ): Set<UUID> =
-        vedtaksperiode.behandlinger.behandlinger
-            .asSequence()
-            .takeWhile { it.id != generasjon.id }
-            .plus(generasjon)
-            .flatMap { it.endringer }
-            .map { it.dokumentsporing.id.id }
-            .toSet()
 
     private fun List<Utbetalingstidslinjedag>.sisteNavDag() = lastOrNull { it.type == UtbetalingstidslinjedagType.NavDag }
 
@@ -510,18 +511,18 @@ internal class SpeilGenerasjonerBuilder(
         )
 
     private fun buildSpekemat(): List<SpeilGenerasjonDTO> {
-        val generasjoner = mapPerioder()
+        val perioderPåBehandlingId = mapPerioder().associateByFørste { it.behandlingId }
         return pølsepakke.rader
             .fjernUnødvendigeRader()
-            .map { rad -> mapRadTilSpeilGenerasjon(rad, generasjoner) }
+            .map { rad -> mapRadTilSpeilGenerasjon(rad, perioderPåBehandlingId) }
             .filterNot { rad -> rad.size == 0 } // fjerner tomme rader
     }
 
     private fun mapRadTilSpeilGenerasjon(
         rad: SpekematDTO.PølsepakkeDTO.PølseradDTO,
-        generasjoner: List<SpeilTidslinjeperiode>,
+        perioderPåBehandlingId: Map<UUID, SpeilTidslinjeperiode>,
     ): SpeilGenerasjonDTO {
-        val perioder = rad.pølser.mapNotNull { pølse -> generasjoner.firstOrNull { it.behandlingId == pølse.behandlingId } }
+        val perioder = rad.pølser.mapNotNull { pølse -> perioderPåBehandlingId[pølse.behandlingId] }
         return SpeilGenerasjonDTO(
             id = UUID.randomUUID(),
             kildeTilGenerasjon = rad.kildeTilRad,
@@ -574,16 +575,18 @@ internal class SpeilGenerasjonerBuilder(
 
         private fun Map<LocalDate, List<BeløpstidslinjeDto>>.slåSammenSammenhengendeRefusjonstidslinjer() =
             mapValues { (_, beløpstidslinjer) ->
-                beløpstidslinjer.flatMap { it.perioder }.fold(emptyList<BeløpstidslinjeperiodeDto>()) { resultat, periode ->
-                    when {
-                        resultat.isEmpty() -> listOf(periode)
-                        resultat.last().kanUtvidesForSpeil(periode) -> {
-                            resultat.dropLast(1) + resultat.last().copy(tom = periode.tom)
+                val resultat = mutableListOf<BeløpstidslinjeperiodeDto>()
+                beløpstidslinjer.forEach { beløpstidslinje ->
+                    beløpstidslinje.perioder.forEach { periode ->
+                        val siste = resultat.lastOrNull()
+                        if (siste != null && siste.kanUtvidesForSpeil(periode)) {
+                            resultat[resultat.lastIndex] = siste.copy(tom = periode.tom)
+                        } else {
+                            resultat.add(periode)
                         }
-
-                        else -> resultat + periode
                     }
                 }
+                resultat
             }
 
         private fun BeløpstidslinjeperiodeDto.kanUtvidesForSpeil(other: BeløpstidslinjeperiodeDto) =

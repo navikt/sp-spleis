@@ -5,6 +5,7 @@ import no.nav.helse.spleis.rest.dto.ApiArbeidsgiver
 import no.nav.helse.spleis.rest.dto.ApiGenerasjon
 import no.nav.helse.spleis.rest.dto.ApiGhostPeriode
 import no.nav.helse.spleis.rest.dto.ApiPerson
+import no.nav.helse.spleis.speil.associateByFørste
 import no.nav.helse.spleis.speil.dto.PersonDTO
 
 internal fun mapTilPerson(
@@ -13,6 +14,7 @@ internal fun mapTilPerson(
     hendelser: List<HendelseDTO>,
 ): ApiPerson {
     val periodedeler = GjenbruktePeriodedeler()
+    val hendelserPåId = hendelser.associateByFørste { it.id }
     return ApiPerson(
         fodselsnummer = fnr,
         arbeidsgivere =
@@ -23,7 +25,7 @@ internal fun mapTilPerson(
                         arbeidsgiver.generasjoner.map { generasjon ->
                             ApiGenerasjon(
                                 id = generasjon.id,
-                                perioder = generasjon.perioder.map { periode -> mapTidslinjeperiode(periode, hendelser, periodedeler) },
+                                perioder = generasjon.perioder.map { periode -> mapTidslinjeperiode(periode, hendelserPåId, periodedeler) },
                                 kildeTilGenerasjon = generasjon.kildeTilGenerasjon,
                             )
                         },

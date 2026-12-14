@@ -5,6 +5,7 @@ import no.nav.helse.dto.serialisering.UtbetalingsdagUtDto
 import no.nav.helse.dto.serialisering.UtbetalingstidslinjeUtDto
 import no.nav.helse.dto.serialisering.ØkonomiUtDto
 import no.nav.helse.erHelg
+import no.nav.helse.spleis.speil.associateByFørste
 import no.nav.helse.spleis.speil.dto.*
 import java.time.LocalDate
 import java.util.*
@@ -17,10 +18,11 @@ internal class SykdomstidslinjeBuilder(
     private val avslagstidslinje: AvslagstidslinjeDto,
 ) {
     private val tidslinje by lazy {
+        val dagPåDato = dto.dager.associateByFørste { it.dato }
         (
             periode.fom.datesUntil(periode.tom.plusDays(1)).map { dag ->
                 // Hvis vi ikke finner dagen på sykdomstidslinjen antar vi det er en arbeidsdag
-                dto.dager.firstOrNull { it.dato == dag }?.let { tilDagDto(it) } ?: Sykdomstidslinjedag(
+                dagPåDato[dag]?.let { tilDagDto(it) } ?: Sykdomstidslinjedag(
                     dagen = dag,
                     type = SykdomstidslinjedagType.ARBEIDSDAG,
                     kilde =

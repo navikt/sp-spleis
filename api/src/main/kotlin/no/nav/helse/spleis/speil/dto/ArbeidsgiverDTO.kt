@@ -54,13 +54,11 @@ data class ArbeidsgiverDTO(
                 .first()
                 .perioder
                 .sortedBy { it.fom }
-        val oppslittetPølser =
-            tidslinjeperioderFraNyesteGenerasjon.fold(listOf(ghostperiode)) { resultat, vedtaksperiode ->
-                val tidligereGhostperioder = resultat.dropLast(1)
-                val sisteGhostperiode = resultat.lastOrNull()
-                val tidslinjeperiode = vedtaksperiode.fom..vedtaksperiode.tom
-                tidligereGhostperioder + (sisteGhostperiode?.oppbrytningsfunksjon(tidslinjeperiode) ?: emptyList())
-            }
+        val oppslittetPølser = mutableListOf(ghostperiode)
+        tidslinjeperioderFraNyesteGenerasjon.forEach { vedtaksperiode ->
+            val sisteGhostperiode = oppslittetPølser.removeLastOrNull() ?: return@forEach
+            oppslittetPølser.addAll(sisteGhostperiode.oppbrytningsfunksjon(vedtaksperiode.fom..vedtaksperiode.tom))
+        }
         return oppslittetPølser
     }
 
