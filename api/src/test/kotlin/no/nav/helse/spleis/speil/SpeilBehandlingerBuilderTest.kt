@@ -30,6 +30,7 @@ import no.nav.helse.mars
 import no.nav.helse.person.tilstandsmaskin.TilstandType
 import no.nav.helse.september
 import no.nav.helse.spleis.objectMapper
+import no.nav.helse.spleis.rest.GjenbruktePeriodedeler
 import no.nav.helse.spleis.rest.dto.ApiBeregnetPeriode
 import no.nav.helse.spleis.rest.mapTidslinjeperiode
 import no.nav.helse.spleis.speil.dto.AnnullertPeriode
@@ -788,7 +789,7 @@ internal class SpeilBehandlingerBuilderTest : AbstractSpeilBuilderTest() {
                     assertEquals(561804.0, it.vilkårsgrunnlag().sykepengegrunnlag)
                     val grunnbeløpsjustertGjennomsnitt = requireNotNull(it.grunnbeløpsjustertGjennomsnitt)
                     assertTrue(grunnbeløpsjustertGjennomsnitt > it.vilkårsgrunnlag().beregningsgrunnlag)
-                    val apiPeriode = mapTidslinjeperiode(it, emptyList()) as ApiBeregnetPeriode
+                    val apiPeriode = mapTidslinjeperiode(it, emptyList(), GjenbruktePeriodedeler()) as ApiBeregnetPeriode
                     assertEquals(BigDecimal(grunnbeløpsjustertGjennomsnitt), apiPeriode.grunnbeløpsjustertGjennomsnitt)
                     assertEquals(
                         grunnbeløpsjustertGjennomsnitt,
@@ -2982,12 +2983,12 @@ internal class SpeilBehandlingerBuilderTest : AbstractSpeilBuilderTest() {
             }
 
         infix fun <T : SpeilTidslinjeperiode> T.lukket(forventet: Instant?): T {
-            assertEquals(forventet, mapTidslinjeperiode(this, emptyList()).behandlingLukket)
+            assertEquals(forventet, mapTidslinjeperiode(this, emptyList(), GjenbruktePeriodedeler()).behandlingLukket)
             return this
         }
 
         infix fun <T : SpeilTidslinjeperiode> T.lukketMellom(tidsrom: Pair<Instant, Instant>): T {
-            val lukket = mapTidslinjeperiode(this, emptyList()).behandlingLukket
+            val lukket = mapTidslinjeperiode(this, emptyList(), GjenbruktePeriodedeler()).behandlingLukket
             assertTrue(lukket != null && lukket in tidsrom.first..tidsrom.second) {
                 "Forventet behandlingLukket mellom ${tidsrom.first} og ${tidsrom.second}, var $lukket"
             }

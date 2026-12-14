@@ -362,19 +362,41 @@ private fun mapPeriodetype(type: Tidslinjeperiodetype) =
         Tidslinjeperiodetype.INFOTRYGDFORLENGELSE -> PeriodetypeDto.Infotrygdforlengelse
     }
 
+/**
+ * Delene av en periode som er like i alle Speil-generasjonene der behandlingen vises. De mappes én gang per behandling og
+ * gjenbrukes, slik at minnebruken vokser med antall behandlinger og ikke med Speil-generasjoner × perioder.
+ */
+internal class GjenbruktePeriodedeler {
+    private val tidslinjer = mutableMapOf<UUID, List<ApiDag>>()
+    private val utbetalinger = mutableMapOf<UUID, UtbetalingDto>()
+
+    fun tidslinje(periode: SpeilTidslinjeperiode) =
+        tidslinjer.getOrPut(periode.behandlingId) { periode.sammenslåttTidslinje.map { mapDag(it) } }
+
+    fun utbetaling(periode: BeregnetPeriode) = utbetaling(periode.behandlingId, periode.utbetaling)
+
+    fun utbetaling(periode: AnnullertPeriode) = utbetaling(periode.behandlingId, periode.utbetaling)
+
+    private fun utbetaling(
+        behandlingId: UUID,
+        utbetaling: Utbetaling,
+    ) = utbetalinger.getOrPut(behandlingId) { mapUtbetaling(utbetaling) }
+}
+
 internal fun mapTidslinjeperiode(
     periode: SpeilTidslinjeperiode,
     hendelser: List<HendelseDTO>,
+    periodedeler: GjenbruktePeriodedeler,
 ) = when (periode) {
-    is AnnullertPeriode -> mapAnnullertPeriode(periode, hendelser)
-    is BeregnetPeriode -> mapBeregnetPeriode(periode, hendelser)
+    is AnnullertPeriode -> mapAnnullertPeriode(periode, hendelser, periodedeler)
+    is BeregnetPeriode -> mapBeregnetPeriode(periode, hendelser, periodedeler)
     is UberegnetPeriode ->
         UberegnetPeriodeDto(
             behandlingId = periode.behandlingId,
             kilde = periode.kilde,
             fom = periode.fom,
             tom = periode.tom,
-            tidslinje = periode.sammenslåttTidslinje.map { mapDag(it) },
+            tidslinje = periodedeler.tidslinje(periode),
             periodetype = mapPeriodetype(periode.periodetype),
             erForkastet = periode.erForkastet,
             opprettet = periode.oppdatert,
@@ -393,12 +415,13 @@ internal fun mapTidslinjeperiode(
 private fun mapBeregnetPeriode(
     periode: BeregnetPeriode,
     hendelser: List<HendelseDTO>,
+    periodedeler: GjenbruktePeriodedeler,
 ) = BeregnetPeriodeDto(
     behandlingId = periode.behandlingId,
     kilde = periode.kilde,
     fom = periode.fom,
     tom = periode.tom,
-    tidslinje = periode.sammenslåttTidslinje.map { mapDag(it) },
+    tidslinje = periodedeler.tidslinje(periode),
     periodetype = mapPeriodetype(periode.periodetype),
     erForkastet = periode.erForkastet,
     opprettet = periode.behandlingOpprettet,
@@ -409,7 +432,7 @@ private fun mapBeregnetPeriode(
     forbrukteSykedager = periode.forbrukteSykedager,
     skjaeringstidspunkt = periode.skjæringstidspunkt,
     maksdato = periode.maksdato,
-    utbetaling = mapUtbetaling(periode.utbetaling),
+    utbetaling = periodedeler.utbetaling(periode),
     hendelser = periode.hendelser.tilHendelseDto(hendelser),
     periodevilkar = mapPeriodevilkår(periode.periodevilkår),
     periodetilstand = mapTilstand(periode.periodetilstand),
@@ -439,12 +462,13 @@ private fun mapAnnulleringskandidater(annulleringskandidater: List<Annulleringsk
 private fun mapAnnullertPeriode(
     periode: AnnullertPeriode,
     hendelser: List<HendelseDTO>,
+    periodedeler: GjenbruktePeriodedeler,
 ) = BeregnetPeriodeDto(
     behandlingId = periode.behandlingId,
     kilde = periode.kilde,
     fom = periode.fom,
     tom = periode.tom,
-    tidslinje = periode.sammenslåttTidslinje.map { mapDag(it) },
+    tidslinje = periodedeler.tidslinje(periode),
     periodetype = mapPeriodetype(periode.periodetype),
     erForkastet = periode.erForkastet,
     opprettet = periode.opprettet,
@@ -455,7 +479,7 @@ private fun mapAnnullertPeriode(
     forbrukteSykedager = null,
     skjaeringstidspunkt = periode.skjæringstidspunkt,
     maksdato = LocalDate.MAX,
-    utbetaling = mapUtbetaling(periode.utbetaling),
+    utbetaling = periodedeler.utbetaling(periode),
     hendelser = periode.hendelser.tilHendelseDto(hendelser),
     periodevilkar =
         ApiPeriodevilkar(

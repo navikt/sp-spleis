@@ -15,12 +15,15 @@ import no.nav.helse.hendelser.til
 import no.nav.helse.januar
 import no.nav.helse.juni
 import no.nav.helse.mars
+import no.nav.helse.spleis.rest.dto.ApiBeregnetPeriode
 import no.nav.helse.spleis.speil.AbstractSpeilBuilderTest
 import no.nav.helse.spleis.testhelpers.OverstyrtArbeidsgiveropplysning
 import no.nav.helse.økonomi.Inntekt.Companion.INGEN
 import no.nav.helse.økonomi.Inntekt.Companion.daglig
 import no.nav.helse.økonomi.Inntekt.Companion.månedlig
 import no.nav.helse.økonomi.Prosentdel.Companion.prosent
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
 /**
@@ -88,6 +91,28 @@ internal class ApiPersonApprovalTest : AbstractSpeilBuilderTest() {
         håndterOverstyrTidslinje((27.februar til 28.februar).map { ManuellOverskrivingDag(it, Dagtype.Feriedag) })
         håndterYtelserTilGodkjenning()
         assertApproved("api-person/revurdering-med-flere-speil-generasjoner", apiPerson())
+    }
+
+    @Test
+    fun `en behandling som vises i flere Speil-generasjoner, mappes én gang`() {
+        nyttVedtak(1.januar, 31.januar)
+        forlengVedtak(1.februar, 28.februar)
+        håndterOverstyrTidslinje((27.februar til 28.februar).map { ManuellOverskrivingDag(it, Dagtype.Feriedag) })
+        håndterYtelserTilGodkjenning()
+
+        val perioderForJanuar =
+            apiPerson()
+                .arbeidsgivere
+                .single()
+                .generasjoner
+                .flatMap { it.perioder }
+                .filter { it.fom == 1.januar }
+                .filterIsInstance<ApiBeregnetPeriode>()
+        assertEquals(2, perioderForJanuar.size)
+        val (nyeste, eldste) = perioderForJanuar
+        assertEquals(nyeste.behandlingId, eldste.behandlingId)
+        assertSame(nyeste.tidslinje, eldste.tidslinje)
+        assertSame(nyeste.utbetaling, eldste.utbetaling)
     }
 
     @Test
