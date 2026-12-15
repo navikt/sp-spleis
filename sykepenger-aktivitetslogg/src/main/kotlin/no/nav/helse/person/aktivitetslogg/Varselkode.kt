@@ -285,6 +285,7 @@ enum class Varselkode(
         "Èn arbeidsgiver, ingen inntekter i samme måned som skjæringstidspunktet, siste ankomne inntektsmelding er lagt til grunn",
         avviklet = true,
     ),
+    RV_IV_15("Tilkommen inntekt i foregående periode", avviklet = true), // Legges til av Spesialist
 
     // SV: Sykepengegrunnlagsvurdering
     RV_SV_1("Perioden er avslått på grunn av at inntekt er under krav til minste sykepengegrunnlag"),
