@@ -3190,6 +3190,7 @@ internal class Vedtaksperiode private constructor(
                                 AvventerBlokkerendePeriode,
                                 AvventerInntektsopplysningerForAnnenArbeidsgiver,
                                 AvventerAvsluttetUtenUtbetaling,
+                                AvventerRefusjonsopplysningerAnnenPeriode,
                             )
                     }
                         ?: error("Fant ikke noen periode i forventet tilstand, i forbindelse med å gå videre uten arbeidsgiveropplysninger")

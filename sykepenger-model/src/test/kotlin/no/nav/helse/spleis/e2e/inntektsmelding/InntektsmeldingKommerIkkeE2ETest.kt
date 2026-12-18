@@ -18,7 +18,6 @@ import no.nav.helse.økonomi.Inntekt.Companion.månedlig
 import no.nav.helse.økonomi.Prosentdel.Companion.prosent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import java.time.LocalDateTime
 import java.time.YearMonth
 
@@ -41,14 +40,17 @@ internal class InntektsmeldingKommerIkkeE2ETest : AbstractDslTest() {
             håndterPåminnelse(2.vedtaksperiode, AVVENTER_INNTEKTSMELDING, flagg = setOf("ønskerInntektFraAOrdningen"))
         }
         a2 {
-            val feil =
-                assertThrows<IllegalStateException> {
-                    håndterVilkårsgrunnlag(1.vedtaksperiode)
-                }
-            assertEquals(
-                "Fant ikke noen periode i forventet tilstand, i forbindelse med å gå videre uten arbeidsgiveropplysninger",
-                feil.message,
-            )
+            håndterVilkårsgrunnlag(1.vedtaksperiode)
+            assertSisteTilstand(1.vedtaksperiode, AVVENTER_HISTORIKK)
+            assertSisteTilstand(2.vedtaksperiode, AVVENTER_REFUSJONSOPPLYSNINGER_ANNEN_PERIODE)
+            assertSisteTilstand(3.vedtaksperiode, AVVENTER_REFUSJONSOPPLYSNINGER_ANNEN_PERIODE)
+            assertSisteTilstand(4.vedtaksperiode, AVVENTER_REFUSJONSOPPLYSNINGER_ANNEN_PERIODE)
+            assertVarsler(1.vedtaksperiode, RV_IV_10)
+        }
+        a1 {
+            assertSisteTilstand(1.vedtaksperiode, AVSLUTTET_UTEN_UTBETALING)
+            assertSisteTilstand(2.vedtaksperiode, AVVENTER_REFUSJONSOPPLYSNINGER_ANNEN_PERIODE)
+            assertSisteTilstand(3.vedtaksperiode, AVVENTER_INNTEKTSMELDING)
         }
     }
 
@@ -85,14 +87,10 @@ internal class InntektsmeldingKommerIkkeE2ETest : AbstractDslTest() {
             assertSisteTilstand(2.vedtaksperiode, AVVENTER_REFUSJONSOPPLYSNINGER_ANNEN_PERIODE)
         }
         a2 {
-            val feil =
-                assertThrows<IllegalStateException> {
-                    håndterVilkårsgrunnlag(1.vedtaksperiode)
-                }
-            assertEquals(
-                "Fant ikke noen periode i forventet tilstand, i forbindelse med å gå videre uten arbeidsgiveropplysninger",
-                feil.message,
-            )
+            håndterVilkårsgrunnlagFlereArbeidsgivere(1.vedtaksperiode, a1, a2)
+            assertSisteTilstand(1.vedtaksperiode, AVVENTER_HISTORIKK)
+            assertSisteTilstand(2.vedtaksperiode, AVVENTER_INNTEKTSMELDING)
+            assertVarsler(1.vedtaksperiode, RV_IV_10)
         }
     }
 
