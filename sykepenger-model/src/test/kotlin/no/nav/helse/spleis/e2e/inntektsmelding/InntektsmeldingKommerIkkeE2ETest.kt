@@ -53,6 +53,50 @@ internal class InntektsmeldingKommerIkkeE2ETest : AbstractDslTest() {
     }
 
     @Test
+    fun `annen arbeidsgiver har gitt opp å vente på inntektsmelding og venter på refusjonsopplysninger fra forlengelsen til perioden som vilkårsprøves`() {
+        a1 {
+            håndterSøknad(15.januar til 20.januar, egenmeldinger = listOf(8.januar til 11.januar, 14.januar.somPeriode()))
+            assertSisteTilstand(1.vedtaksperiode, AVSLUTTET_UTEN_UTBETALING)
+        }
+        a2 {
+            håndterSøknad(15.januar til 20.januar, egenmeldinger = listOf(1.januar til 7.januar))
+            assertSisteTilstand(1.vedtaksperiode, AVSLUTTET_UTEN_UTBETALING)
+
+            // Egenmeldingene i forlengelsen gjør arbeidsgiverperioden 1.1–16.1, så 15.1–20.1 må omgjøres
+            håndterSøknad(21.januar til 27.januar, egenmeldinger = listOf(8.januar til 14.januar))
+            assertSisteTilstand(1.vedtaksperiode, AVVENTER_INNTEKTSMELDING)
+            assertSisteTilstand(2.vedtaksperiode, AVVENTER_INNTEKTSMELDING)
+        }
+        a1 {
+            håndterSøknad(21.januar til 27.januar, egenmeldinger = listOf(8.januar til 11.januar, 14.januar.somPeriode()))
+            assertSisteTilstand(1.vedtaksperiode, AVSLUTTET_UTEN_UTBETALING)
+            assertSisteTilstand(2.vedtaksperiode, AVVENTER_INNTEKTSMELDING)
+
+            håndterPåminnelse(2.vedtaksperiode, AVVENTER_INNTEKTSMELDING, flagg = setOf("ønskerInntektFraAOrdningen"))
+            assertSisteTilstand(2.vedtaksperiode, AVVENTER_INNTEKTSOPPLYSNINGER_FOR_ANNEN_ARBEIDSGIVER)
+        }
+        a2 {
+            håndterPåminnelse(1.vedtaksperiode, AVVENTER_INNTEKTSMELDING, flagg = setOf("ønskerInntektFraAOrdningen"))
+            assertSisteTilstand(1.vedtaksperiode, AVVENTER_VILKÅRSPRØVING)
+            assertSisteTilstand(2.vedtaksperiode, AVVENTER_INNTEKTSMELDING)
+        }
+        a1 {
+            assertSisteTilstand(1.vedtaksperiode, AVSLUTTET_UTEN_UTBETALING)
+            assertSisteTilstand(2.vedtaksperiode, AVVENTER_REFUSJONSOPPLYSNINGER_ANNEN_PERIODE)
+        }
+        a2 {
+            val feil =
+                assertThrows<IllegalStateException> {
+                    håndterVilkårsgrunnlag(1.vedtaksperiode)
+                }
+            assertEquals(
+                "Fant ikke noen periode i forventet tilstand, i forbindelse med å gå videre uten arbeidsgiveropplysninger",
+                feil.message,
+            )
+        }
+    }
+
+    @Test
     fun `Periode går videre til vilkårsprøving uten inntektsmelding, annen overlappende arbeidsgiver står å venter på forlengelsen til perioden som går videre - ulik første fraværsdag`() {
         a1 {
             håndterSøknad(januar)
