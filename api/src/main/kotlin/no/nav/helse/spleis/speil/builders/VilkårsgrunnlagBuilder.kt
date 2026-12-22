@@ -46,6 +46,7 @@ internal class ISpleisGrunnlag(
     beregningsgrunnlag: Double,
     inntekter: List<IArbeidsgiverinntekt>,
     val pensjonsgivendeInntekter: List<SelvstendigFaktaavklartInntektUtDto.PensjonsgivendeInntektDto>?,
+    val grunnbeløpsjustertGjennomsnitt: Double?,
     sykepengegrunnlag: Double,
     id: UUID,
     val overstyringer: Set<UUID>,
@@ -244,6 +245,13 @@ internal class VilkårsgrunnlagBuilder(
                 grunnlagsdata.inntektsgrunnlag.selvstendigInntektsopplysning
                     ?.faktaavklartInntekt
                     ?.pensjonsgivendeInntekter,
+            grunnbeløpsjustertGjennomsnitt =
+                grunnlagsdata.inntektsgrunnlag.selvstendigInntektsopplysning
+                    ?.faktaavklartInntekt
+                    ?.inntektsdata
+                    ?.beløp
+                    ?.årlig
+                    ?.beløp,
             sykepengegrunnlag = grunnlagsdata.inntektsgrunnlag.sykepengegrunnlag.årlig.beløp,
             grunnbeløp = begrensning.grunnbeløp,
             sykepengegrunnlagsgrense = begrensning,

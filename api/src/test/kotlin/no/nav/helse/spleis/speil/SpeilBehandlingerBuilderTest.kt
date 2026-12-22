@@ -664,10 +664,12 @@ internal class SpeilBehandlingerBuilderTest : AbstractSpeilBuilderTest() {
                 beregnetPeriode(1).also {
                     assertEquals(1.januar, it.fom)
                     assertEquals(opprinnelig, it.pensjonsgivendeInntekter)
+                    assertEquals(313902.0, it.grunnbeløpsjustertGjennomsnitt)
                 }
                 beregnetPeriode(0).also {
                     assertEquals(1.februar, it.fom)
                     assertEquals(opprinnelig, it.pensjonsgivendeInntekter)
+                    assertEquals(313902.0, it.grunnbeløpsjustertGjennomsnitt)
                 }
             }
         }

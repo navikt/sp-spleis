@@ -192,12 +192,8 @@ internal class SpeilGenerasjonerBuilder(
                 sisteEndring.avslagstidslinje,
             ).build()
 
-        val pensjonsgivendeInntekter =
-            sisteEndring.vilkårsgrunnlagId?.let {
-                vilkårsgrunnlaghistorikk.finnSpleisVilkårsgrunnlag(it) ?.pensjonsgivendeInntekter
-            } ?: emptyList()
-        val selvstendigFaktaavklartInntekt = sisteEndring.faktaavklartInntekt as? SelvstendigFaktaavklartInntektUtDto
-
+        val spleisVilkårsgrunnlag = sisteEndring.vilkårsgrunnlagId?.let { vilkårsgrunnlaghistorikk.finnSpleisVilkårsgrunnlag(it) }
+        val pensjonsgivendeInntekter = spleisVilkårsgrunnlag?.pensjonsgivendeInntekter ?: emptyList()
         return BeregnetPeriode(
             vedtaksperiodeId = vedtaksperiode.id,
             behandlingId = generasjon.id,
@@ -230,12 +226,7 @@ internal class SpeilGenerasjonerBuilder(
             pensjonsgivendeInntekter = pensjonsgivendeInntekter,
             annulleringskandidater = vedtaksperiode.annulleringskandidater,
             kanAnnulleres = vedtaksperiode.kanAnnulleres,
-            grunnbeløpsjustertGjennomsnitt =
-                selvstendigFaktaavklartInntekt
-                    ?.inntektsdata
-                    ?.beløp
-                    ?.årlig
-                    ?.beløp,
+            grunnbeløpsjustertGjennomsnitt = spleisVilkårsgrunnlag?.grunnbeløpsjustertGjennomsnitt,
             graderteAndreYtelserVersjon = sisteEndring.graderteAndreYtelserId,
             grunnlagForLøpendeVilkårId = sisteEndring.grunnlagForLøpendeVilkårId,
             arbeidsgiverperiode = sisteEndring.arbeidsgiverperiode(),
