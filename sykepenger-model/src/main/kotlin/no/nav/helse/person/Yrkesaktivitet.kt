@@ -27,6 +27,7 @@ import no.nav.helse.person.ForkastetVedtaksperiode.Companion.blokkererBehandling
 import no.nav.helse.person.ForkastetVedtaksperiode.Companion.perioder
 import no.nav.helse.person.ForkastetVedtaksperiode.Companion.trengerArbeidsgiveropplysninger
 import no.nav.helse.person.Vedtaksperiode.Companion.AUU_SOM_VIL_UTBETALES
+import no.nav.helse.person.Vedtaksperiode.Companion.HAR_AVVENTENDE_GODKJENNING
 import no.nav.helse.person.Vedtaksperiode.Companion.HAR_PÅGÅENDE_UTBETALING
 import no.nav.helse.person.Vedtaksperiode.Companion.IKKE_FERDIG_BEHANDLET
 import no.nav.helse.person.Vedtaksperiode.Companion.MED_SKJÆRINGSTIDSPUNKT
@@ -143,8 +144,7 @@ internal class Yrkesaktivitet private constructor(
             flatMap { it.vedtaksperioder }.igangsettOverstyring(eventBus, revurdering, aktivitetslogg)
         }
 
-        internal fun List<Yrkesaktivitet>.perioder() =
-            flatMap { yrkesaktivitet -> yrkesaktivitet.vedtaksperioder.map { it.periode } }
+        internal fun List<Yrkesaktivitet>.perioder() = flatMap { yrkesaktivitet -> yrkesaktivitet.vedtaksperioder.map { it.periode } }
 
         internal fun List<Yrkesaktivitet>.venter() = flatMap { yrkesaktivitet -> yrkesaktivitet.vedtaksperioder.venter() }
 
@@ -312,6 +312,7 @@ internal class Yrkesaktivitet private constructor(
 
         private fun Iterable<Yrkesaktivitet>.periodeSomSkalGjenopptas() =
             flatMap { it.vedtaksperioder }.firstOrNull(HAR_PÅGÅENDE_UTBETALING)
+                ?: flatMap { it.vedtaksperioder }.firstOrNull(HAR_AVVENTENDE_GODKJENNING)
                 ?: nåværendeVedtaksperioder(IKKE_FERDIG_BEHANDLET).førstePeriode()
 
         private fun Iterable<Yrkesaktivitet>.checkBareEnPeriodeTilGodkjenningSamtidig() =

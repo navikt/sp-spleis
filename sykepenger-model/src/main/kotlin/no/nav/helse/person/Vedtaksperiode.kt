@@ -4283,7 +4283,7 @@ internal class Vedtaksperiode private constructor(
                             ?.overlapperMed(arbeidsgiverperiode) == true
                     )
 
-        private val HAR_AVVENTENDE_GODKJENNING: VedtaksperiodeFilter = {
+        internal val HAR_AVVENTENDE_GODKJENNING: VedtaksperiodeFilter = {
             it.tilstand in setOf(AvventerGodkjenning, AvventerGodkjenningRevurdering)
         }
 
