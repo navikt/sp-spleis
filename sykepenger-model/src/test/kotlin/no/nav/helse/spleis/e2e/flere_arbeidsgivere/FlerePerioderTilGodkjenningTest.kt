@@ -1,6 +1,5 @@
 package no.nav.helse.spleis.e2e.flere_arbeidsgivere
 
-import no.nav.helse.assertForventetFeil
 import no.nav.helse.dsl.AbstractDslTest
 import no.nav.helse.dsl.a1
 import no.nav.helse.dsl.a2
@@ -44,17 +43,16 @@ internal class FlerePerioderTilGodkjenningTest : AbstractDslTest() {
             assertTilstander(3.vedtaksperiode, START, AVVENTER_INNTEKTSMELDING, AVVENTER_BLOKKERENDE_PERIODE)
         }
 
-        assertForventetFeil(
-            nå = {
-                a2 { assertSisteTilstand(2.vedtaksperiode, AVVENTER_GODKJENNING) }
-                a1 { assertSisteTilstand(2.vedtaksperiode, AVVENTER_HISTORIKK) }
-            },
-            ønsket = {
-                val venterPåGodkjenning = a2 { inspektør.sisteTilstand(2.vedtaksperiode) == AVVENTER_GODKJENNING }
-                val gikkVidere = a1 { inspektør.sisteTilstand(2.vedtaksperiode) == AVVENTER_HISTORIKK }
-                assertFalse(venterPåGodkjenning && gikkVidere)
-            },
-        )
+        a2 { assertSisteTilstand(2.vedtaksperiode, AVVENTER_GODKJENNING) }
+        a1 { assertFalse(inspektør.sisteTilstand(2.vedtaksperiode) == AVVENTER_HISTORIKK) }
+
+        a2 {
+            håndterPåminnelse(2.vedtaksperiode, AVVENTER_GODKJENNING)
+            håndterUtbetalingsgodkjenning(2.vedtaksperiode)
+            håndterUtbetalt()
+        }
+
+        a1 { assertSisteTilstand(2.vedtaksperiode, AVVENTER_HISTORIKK) }
     }
 
     private fun medSenereSkjæringstidspunktForGodkjenningsperioden(vedtaksperiodeId: UUID) {
