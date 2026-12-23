@@ -2,8 +2,7 @@ package no.nav.helse.spleis.tilgang
 
 import com.github.navikt.tbd_libs.personpseudoid.Identitetsnummer
 import no.nav.sykepenger.libs.ktor.auth.Saksbehandler
-import org.slf4j.LoggerFactory
-import org.slf4j.event.Level
+import no.nav.sykepenger.libs.logging.Oppslagslogger
 
 internal interface Auditlogger {
     fun tillatt(
@@ -17,28 +16,28 @@ internal interface Auditlogger {
     )
 }
 
-/** Sender CEF-innslag til Arcsight gjennom `auditLogger`-appenderen i logback.xml, slik spesialist og sporhund gjør. */
+/** Sender oppslag til oppslagsloggen med [Oppslagslogger] fra sp-libs. */
 internal object Syslogauditlogger : Auditlogger {
-    private val auditLog = LoggerFactory.getLogger("auditLogger")
+    private val oppslagslogger = Oppslagslogger(deviceProduct = "Spleis-api", name = "personoppslag")
 
     override fun tillatt(
         saksbehandler: Saksbehandler,
         fødselsnummer: Identitetsnummer,
-    ) = logg(Level.INFO, saksbehandler, fødselsnummer, "")
+    ) {
+        oppslagslogger.logg(eventClassId = "audit:access", suid = saksbehandler.navIdent.value, duid = fødselsnummer.value)
+    }
 
     override fun avslått(
         saksbehandler: Saksbehandler,
         fødselsnummer: Identitetsnummer,
-    ) = logg(Level.WARN, saksbehandler, fødselsnummer, " flexString1=Deny flexString1Label=Decision")
-
-    private fun logg(
-        level: Level,
-        saksbehandler: Saksbehandler,
-        fødselsnummer: Identitetsnummer,
-        beslutning: String,
     ) {
-        auditLog
-            .atLevel(level)
-            .log("end=${System.currentTimeMillis()} suid=${saksbehandler.navIdent.value} duid=${fødselsnummer.value}$beslutning")
+        oppslagslogger.logg(
+            eventClassId = "audit:access",
+            suid = saksbehandler.navIdent.value,
+            duid = fødselsnummer.value,
+            "flexString1" to "Deny",
+            "flexString1Label" to "Decision",
+            severity = Oppslagslogger.Severity.WARN,
+        )
     }
 }

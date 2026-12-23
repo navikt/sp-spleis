@@ -36,7 +36,7 @@ dependencies {
     implementation(libs.tbd.person.pseudo.id)
     implementation(libs.tbd.populasjonstilgangskontroll.provider.api)
     implementation(libs.tbd.populasjonstilgangskontroll.provider.tilgangsmaskinen)
-    implementation(libs.logback.syslog4j)
+    implementation(libs.sp.libs.logging)
 
     testImplementation(testFixtures(project(":sykepenger-primitiver")))
     testImplementation(project(":sp-spleis")) // for å få tilgang på db/migrations-filene

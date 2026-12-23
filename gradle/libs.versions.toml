@@ -20,7 +20,7 @@ syfokafka = "2026.10.28-17.30-e59ff951"
 json-schema-validator = "3.0.9"
 commons-codec = "1.23.0"
 sp-libs = "20261213.1335"
-logback-syslog4j = "1.0.0"
+sp-libs-logging = "20261223.1418"
 
 [libraries]
 rapids-and-rivers = { group = "com.github.navikt", name = "rapids-and-rivers", version.ref = "rapids-and-rivers" }
@@ -30,7 +30,6 @@ jackson-annotations = { group = "com.fasterxml.jackson.core", name = "jackson-an
 
 logback = { group = "ch.qos.logback", name = "logback-classic", version.ref = "logback" }
 logstash = { group = "net.logstash.logback", name = "logstash-logback-encoder", version.ref = "logstash" }
-logback-syslog4j = { group = "com.papertrailapp", name = "logback-syslog4j", version.ref = "logback-syslog4j" }
 
 postgresql = { group = "org.postgresql", name = "postgresql", version.ref = "postgres" }
 hikari = { group = "com.zaxxer", name = "HikariCP", version.ref = "hikari" }
@@ -55,6 +54,7 @@ flyway-postgres = { group = "org.flywaydb", name = "flyway-database-postgresql",
 sp-libs-postgres = { group = "no.nav.sykepenger.libs", name = "sp-libs-postgres", version.ref = "sp-libs" }
 sp-libs-ktor-auth = { group = "no.nav.sykepenger.libs", name = "sp-libs-ktor-auth", version.ref = "sp-libs" }
 sp-libs-ktor-openapi = { group = "no.nav.sykepenger.libs", name = "sp-libs-ktor-openapi", version.ref = "sp-libs" }
+sp-libs-logging = { group = "no.nav.sykepenger.libs", name = "sp-libs-logging", version.ref = "sp-libs-logging" }
 
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 
