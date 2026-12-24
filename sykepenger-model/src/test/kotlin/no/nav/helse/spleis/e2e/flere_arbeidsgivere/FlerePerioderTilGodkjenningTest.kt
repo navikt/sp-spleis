@@ -11,16 +11,55 @@ import no.nav.helse.person.tilstandsmaskin.TilstandType.AVVENTER_BLOKKERENDE_PER
 import no.nav.helse.person.tilstandsmaskin.TilstandType.AVVENTER_GODKJENNING
 import no.nav.helse.person.tilstandsmaskin.TilstandType.AVVENTER_HISTORIKK
 import no.nav.helse.person.tilstandsmaskin.TilstandType.AVVENTER_INNTEKTSMELDING
+import no.nav.helse.person.tilstandsmaskin.TilstandType.AVVENTER_SIMULERING
 import no.nav.helse.person.tilstandsmaskin.TilstandType.START
 import no.nav.helse.serde.tilPersonData
 import no.nav.helse.serde.tilSerialisertPerson
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.util.UUID
 
 internal class FlerePerioderTilGodkjenningTest : AbstractDslTest() {
+    @Disabled("Køvalget hindrer ikke to perioder til godkjenning når den andre allerede venter på simulering")
+    @Test
+    fun `simuleringssvar skal ikke sende en ny periode til godkjenning mens en annen venter på godkjenning`() {
+        listOf(a1, a2).nyeVedtak(januar)
+        a2 { håndterSøknad(1.februar til 15.februar) }
+        a1 { håndterSøknad(februar) }
+        a2 {
+            håndterYtelser(2.vedtaksperiode)
+            håndterSimulering(2.vedtaksperiode)
+        }
+        val førGodkjenning = dto()
+        a2 {
+            håndterUtbetalingsgodkjenning(2.vedtaksperiode)
+            håndterUtbetalt()
+        }
+        a1 { håndterYtelser(2.vedtaksperiode) }
+
+        // Gjenskap en lagret person der a1 allerede har kommet til simulering før a2 er godkjent.
+        val vedtaksperiodeId = a2 { 2.vedtaksperiode }
+        val arbeidsgivere =
+            dto().arbeidsgivere.map { arbeidsgiver ->
+                if (arbeidsgiver.vedtaksperioder.none { it.id == vedtaksperiodeId }) return@map arbeidsgiver
+                førGodkjenning.arbeidsgivere.single { it.vedtaksperioder.any { it.id == vedtaksperiodeId } }
+            }
+        val serialisert = førGodkjenning.copy(arbeidsgivere = arbeidsgivere).tilPersonData().tilSerialisertPerson()
+        medJSONPersonTekst(serialisert.json, serialisert.skjemaVersjon)
+
+        a2 { assertSisteTilstand(2.vedtaksperiode, AVVENTER_GODKJENNING) }
+        a1 {
+            assertSisteTilstand(2.vedtaksperiode, AVVENTER_SIMULERING)
+            håndterPåminnelse(2.vedtaksperiode, AVVENTER_SIMULERING)
+            håndterSimulering(2.vedtaksperiode)
+            assertFalse(inspektør.sisteTilstand(2.vedtaksperiode) == AVVENTER_GODKJENNING)
+        }
+        a2 { assertSisteTilstand(2.vedtaksperiode, AVVENTER_GODKJENNING) }
+    }
+
     @Test
     fun `tomt inntektsmeldingsreplay skal ikke slippe en periode videre mens en annen venter på godkjenning`() {
         listOf(a1, a2).nyeVedtak(januar)
