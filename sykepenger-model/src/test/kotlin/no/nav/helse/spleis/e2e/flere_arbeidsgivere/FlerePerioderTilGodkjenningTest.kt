@@ -17,15 +17,13 @@ import no.nav.helse.serde.tilPersonData
 import no.nav.helse.serde.tilSerialisertPerson
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.util.UUID
 
 internal class FlerePerioderTilGodkjenningTest : AbstractDslTest() {
-    @Disabled("Køvalget hindrer ikke to perioder til godkjenning når den andre allerede venter på simulering")
     @Test
-    fun `simuleringssvar skal ikke sende en ny periode til godkjenning mens en annen venter på godkjenning`() {
+    fun `reberegning av en periode som venter på simulering skal få periodene tilbake i kø`() {
         listOf(a1, a2).nyeVedtak(januar)
         a2 { håndterSøknad(1.februar til 15.februar) }
         a1 { håndterSøknad(februar) }
@@ -53,11 +51,26 @@ internal class FlerePerioderTilGodkjenningTest : AbstractDslTest() {
         a2 { assertSisteTilstand(2.vedtaksperiode, AVVENTER_GODKJENNING) }
         a1 {
             assertSisteTilstand(2.vedtaksperiode, AVVENTER_SIMULERING)
-            håndterPåminnelse(2.vedtaksperiode, AVVENTER_SIMULERING)
-            håndterSimulering(2.vedtaksperiode)
-            assertFalse(inspektør.sisteTilstand(2.vedtaksperiode) == AVVENTER_GODKJENNING)
+            håndterPåminnelse(2.vedtaksperiode, AVVENTER_SIMULERING, flagg = setOf("ønskerReberegning"))
+            assertSisteTilstand(2.vedtaksperiode, AVVENTER_BLOKKERENDE_PERIODE)
         }
-        a2 { assertSisteTilstand(2.vedtaksperiode, AVVENTER_GODKJENNING) }
+        a2 {
+            assertSisteTilstand(2.vedtaksperiode, AVVENTER_HISTORIKK)
+            håndterYtelser(2.vedtaksperiode)
+            håndterSimulering(2.vedtaksperiode)
+            assertSisteTilstand(2.vedtaksperiode, AVVENTER_GODKJENNING)
+        }
+        a1 { assertSisteTilstand(2.vedtaksperiode, AVVENTER_BLOKKERENDE_PERIODE) }
+        a2 {
+            håndterUtbetalingsgodkjenning(2.vedtaksperiode)
+            håndterUtbetalt()
+        }
+        a1 {
+            assertSisteTilstand(2.vedtaksperiode, AVVENTER_HISTORIKK)
+            håndterYtelser(2.vedtaksperiode)
+            håndterSimulering(2.vedtaksperiode)
+            assertSisteTilstand(2.vedtaksperiode, AVVENTER_GODKJENNING)
+        }
     }
 
     @Test
